@@ -20,6 +20,11 @@ You add stream addons yourself.
 ## Features
 
 - Addons added by URL or `stremio://` link
+- Profiles: each profile has its own watchlist, history, add-ons, settings and downloads
+- Who's watching picker at start and a quick profile switcher on Home (hold your avatar)
+- Avatars from a photo, an emoji or a colour
+- Optional 4-digit PIN lock per profile (keeps casual users out; it does not encrypt your data)
+- Export and import of your data as a plain JSON file (add-ons optional; PINs are never included)
 - Home with hero, catalog rows, Continue Watching and row configuration
 - Discover and search
 - Title details with seasons, episodes, watched marks and watchlist statuses
@@ -46,6 +51,13 @@ The debug build installs as `com.drift.stream.debug` beside the release build.
 ## First run
 
 Add stream addons in Settings (Settings > Manage addons).
+
+## Profiles
+
+The first start shows "Set up your profile".
+The owner profile can manage the others.
+Other profiles can edit and export only themselves.
+Backup files are not encrypted, keep them private.
 
 ## Build from source
 

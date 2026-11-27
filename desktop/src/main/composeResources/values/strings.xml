@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Drift Stream</string>
+    <string name="home_placeholder">The desktop app is being built.</string>
+    <string name="app_version">Version %1$s</string>
+</resources>

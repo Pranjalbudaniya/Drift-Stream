@@ -1,0 +1,46 @@
+name: desktop-spike-s1
+on:
+  push:
+    branches: ['pc-s1-**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  spike-s1:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew checkAll
+      - name: Install VLC and run headless spike (Ubuntu)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y vlc
+          ./gradlew runSpikeS1Headless
+      - name: Download VLC 3.0.23, verify SHA-256, and run headless spike (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          mkdir -p build/vlc-tmp
+          curl -fL "https://download.videolan.org/pub/videolan/vlc/3.0.23/win64/vlc-3.0.23-win64.zip" -o build/vlc-tmp/vlc-3.0.23-win64.zip
+          curl -fL "https://download.videolan.org/pub/videolan/vlc/3.0.23/win64/vlc-3.0.23-win64.zip.sha256" -o build/vlc-tmp/vlc-3.0.23-win64.zip.sha256
+          (cd build/vlc-tmp && sha256sum -c vlc-3.0.23-win64.zip.sha256)
+          powershell.exe -NoProfile -Command "Expand-Archive -LiteralPath 'build/vlc-tmp/vlc-3.0.23-win64.zip' -DestinationPath 'build/vlc-tmp' -Force"
+          ./gradlew runSpikeS1Headless -Pvlc.dir="$(cygpath -w "$PWD/build/vlc-tmp/vlc-3.0.23")"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pcs1-results-${{ matrix.os }}
+          path: desktop/build/spike/*.json

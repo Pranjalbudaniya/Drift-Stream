@@ -166,8 +166,44 @@ dependencies {
     implementation(libs.koin.core)
     implementation(libs.koin.compose)
     implementation(libs.kotlinx.coroutines.swing)
+    implementation(libs.vlcj)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.kotlin.test.junit)
+}
+
+fun JavaExec.configureSpikeTask(
+    taskDescription: String,
+    entryMainClass: String,
+    vlcDir: String?,
+) {
+    group = "application"
+    description = taskDescription
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set(entryMainClass)
+    args("--clip", "spike/media/pcs1-1080p30.mp4")
+    if (vlcDir != null) {
+        environment("VLC_PLUGIN_PATH", file("$vlcDir/plugins").absolutePath)
+        argumentProviders.add(CommandLineArgumentProvider { listOf("--vlc-dir", vlcDir) })
+    }
+}
+
+val vlcDirOption = providers.gradleProperty("vlc.dir").orNull
+
+tasks.register<JavaExec>("runSpikeS1") {
+    configureSpikeTask(
+        taskDescription = "Runs the windowed vlcj Compose Desktop spike",
+        entryMainClass = "com.drift.stream.spike.Pcs1MainKt",
+        vlcDir = vlcDirOption,
+    )
+}
+
+tasks.register<JavaExec>("runSpikeS1Headless") {
+    jvmArgs("-Djava.awt.headless=true")
+    configureSpikeTask(
+        taskDescription = "Runs the headless vlcj callback surface spike",
+        entryMainClass = "com.drift.stream.spike.Pcs1HeadlessKt",
+        vlcDir = vlcDirOption,
+    )
 }

@@ -13,6 +13,11 @@ kotlin {
 }
 
 val desktopVersion = providers.gradleProperty("desktop.version").get()
+val bundleVlc =
+    providers
+        .gradleProperty("bundle.vlc")
+        .map { it.toBooleanStrict() }
+        .getOrElse(false)
 
 compose.resources {
     publicResClass = false
@@ -29,6 +34,9 @@ compose.desktop {
             packageVersion = desktopVersion
             description = "Desktop client for Stremio addons"
             vendor = "Drift Stream"
+            if (bundleVlc) {
+                appResourcesRootDir.set(layout.buildDirectory.dir("vlc-resources"))
+            }
         }
     }
 }
@@ -206,4 +214,124 @@ tasks.register<JavaExec>("runSpikeS1Headless") {
         entryMainClass = "com.drift.stream.spike.Pcs1HeadlessKt",
         vlcDir = vlcDirOption,
     )
+}
+
+val isWindowsHost =
+    System
+        .getProperty("os.name")
+        .orEmpty()
+        .lowercase()
+        .contains("win")
+
+val prepareVlcScript =
+    if (isWindowsHost) {
+        "scripts/prepare-vlc-windows.sh"
+    } else {
+        "scripts/prepare-vlc-linux.sh"
+    }
+
+val prepareVlcBundle =
+    tasks.register<Exec>("prepareVlcBundle") {
+        group = "distribution"
+        description = "Prepares bundled libVLC binaries into build/vlc-resources for the current OS"
+        workingDir = projectDir
+        commandLine("bash", prepareVlcScript)
+        outputs.upToDateWhen { false }
+    }
+
+if (bundleVlc) {
+    tasks.matching { it.name == "prepareAppResources" || it.name == "createDistributable" }.configureEach {
+        dependsOn(prepareVlcBundle)
+    }
+}
+
+abstract class RunSelfTestFromImageTask : DefaultTask() {
+    @get:Inject
+    abstract val execOperations: ExecOperations
+
+    @get:Input
+    abstract val launcherPath: Property<String>
+
+    @get:Input
+    abstract val workingDirPath: Property<String>
+
+    @get:Input
+    abstract val clipPath: Property<String>
+
+    @get:OutputFile
+    abstract val outFile: RegularFileProperty
+
+    @get:Input
+    abstract val ldLibraryPath: Property<String>
+
+    @get:Input
+    abstract val extraArgs: Property<String>
+
+    @TaskAction
+    fun runSelfTest() {
+        val launcher = File(launcherPath.get())
+        if (!launcher.isFile) {
+            throw GradleException("Packaged launcher not found: ${launcher.absolutePath}")
+        }
+        val targetOut = outFile.get().asFile
+        targetOut.parentFile?.mkdirs()
+        if (targetOut.exists() && !targetOut.delete()) {
+            throw GradleException("Unable to delete stale self-test output: ${targetOut.absolutePath}")
+        }
+        val extra =
+            extraArgs
+                .get()
+                .trim()
+                .split(Regex("\\s+"))
+                .filter { it.isNotEmpty() }
+        val argsList =
+            buildList {
+                add("--vlc-selftest")
+                add("--clip")
+                add(clipPath.get())
+                add("--out")
+                add(targetOut.absolutePath)
+                addAll(extra)
+            }
+        val ldPath = ldLibraryPath.get().trim()
+        val result =
+            execOperations.exec {
+                workingDir = File(workingDirPath.get())
+                if (ldPath.isNotEmpty()) {
+                    environment("LD_LIBRARY_PATH", ldPath)
+                }
+                commandLine(listOf(launcher.absolutePath) + argsList)
+                isIgnoreExitValue = true
+            }
+        if (result.exitValue != 0) {
+            throw GradleException("Packaged self-test failed with exit code ${result.exitValue}")
+        }
+        if (!targetOut.isFile) {
+            throw GradleException("Packaged self-test exited 0 but did not write ${targetOut.absolutePath}")
+        }
+    }
+}
+
+val selfTestOsTag = if (isWindowsHost) "windows" else "linux"
+val selfTestLauncherFile =
+    if (isWindowsHost) {
+        layout.buildDirectory.file("compose/binaries/main/app/drift-stream/drift-stream.exe")
+    } else {
+        layout.buildDirectory.file("compose/binaries/main/app/drift-stream/bin/drift-stream")
+    }
+val selfTestClipProp = providers.gradleProperty("selftest.clip").orElse("spike/media/pcs1-1080p30.mp4")
+val selfTestOutProp = providers.gradleProperty("selftest.out").orElse("build/spike/pcs1b-$selfTestOsTag-selftest.json")
+val selfTestLdPathProp = providers.gradleProperty("selftest.ldLibraryPath").orElse("")
+val selfTestExtraArgsProp = providers.gradleProperty("selftest.extraArgs").orElse("")
+
+tasks.register<RunSelfTestFromImageTask>("runSelfTestFromImage") {
+    group = "verification"
+    description = "Runs the packaged app launcher with --vlc-selftest and checks exit code + JSON output"
+    launcherPath.set(selfTestLauncherFile.map { it.asFile.absolutePath })
+    workingDirPath.set(projectDir.absolutePath)
+    clipPath.set(selfTestClipProp.map { file(it).absolutePath })
+    outFile.set(selfTestOutProp.map { layout.projectDirectory.file(it) })
+    ldLibraryPath.set(selfTestLdPathProp)
+    extraArgs.set(selfTestExtraArgsProp)
+    outputs.upToDateWhen { false }
 }

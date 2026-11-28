@@ -1,0 +1,27 @@
+# Conservative plugin trim rules for VLC 3.0.24 Windows x64 bundle (PC-S1b).
+# Paths are relative to the bundle's plugins/ directory.
+# Whole categories removed:
+gui                                  # Qt and skins2 GUIs; Compose renders all UI (19,816,840 B)
+access_output                        # Server/recording stream output sinks; playback client only (8,830,464 B)
+stream_out                           # Transcode, duplicate, chromecast, RTP/HTTP stream out pipelines (4,741,376 B)
+visualization                        # Audio visualizer video effects unused by player UI (2,142,464 B)
+services_discovery                   # mDNS, UPnP, SAP, podcast, windrive discovery; addons handle discovery (1,488,512 B)
+mux                                  # Container muxers used only for recording/streaming out (935,872 B)
+control                              # CLI/hotkey/gestures/NT service remote interfaces; Compose handles keys (481,280 B)
+lua                                  # Lua playlist/SD scripting module; no lua/ directory bundled (397,248 B)
+d3d11                                # Direct3D 11 video filters coupled to d3d11 vout (214,464 B)
+video_splitter                       # Multi-window wall/panoramix/clone video splitters (198,464 B)
+d3d9                                 # Direct3D 9 video filters coupled to d3d9 vout (154,048 B)
+
+# Non-callback video_output modules removed (libvmem, libvdummy, and libyuv are kept for CallbackVideoSurface):
+video_output/libcaca_plugin.dll             # ASCII-art terminal video output
+video_output/libdirect3d9_plugin.dll        # Native HWND D3D9 video output (unused with CallbackVideoSurface)
+video_output/libdirect3d11_plugin.dll       # Native HWND D3D11 video output (unused with CallbackVideoSurface)
+video_output/libdirectdraw_plugin.dll       # Legacy DirectDraw video output
+video_output/libdrawable_plugin.dll         # External HWND drawable video output
+video_output/libflaschen_plugin.dll         # Flaschen Taschen LED matrix output
+video_output/libgl_plugin.dll               # Native OpenGL video output
+video_output/libglinterop_dxva2_plugin.dll  # OpenGL DXVA2 interop module
+video_output/libglwin32_plugin.dll          # Native Win32 OpenGL window output
+video_output/libwingdi_plugin.dll           # Native Windows GDI bitmap output
+video_output/libwinhibit_plugin.dll         # Windows screensaver inhibitor tied to native vout window

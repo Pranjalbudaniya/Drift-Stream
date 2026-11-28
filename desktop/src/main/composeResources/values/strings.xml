@@ -2,4 +2,17 @@
     <string name="app_name">Drift Stream</string>
     <string name="home_placeholder">The desktop app is being built.</string>
     <string name="app_version">Version %1$s</string>
+    <string name="spike_window_title">Drift Stream — Video Spike</string>
+    <string name="spike_mini_title">Mini player</string>
+    <string name="spike_play">Play</string>
+    <string name="spike_pause">Pause</string>
+    <string name="spike_fullscreen">Fullscreen</string>
+    <string name="spike_exit_fullscreen">Exit fullscreen</string>
+    <string name="spike_mini_player">Mini player</string>
+    <string name="spike_close_mini">Close</string>
+    <string name="spike_stats_format">Delivered: %1$d | Main: %2$d | Mini: %3$d | Bars: %4$s</string>
+    <string name="spike_time_format">%1$s / %2$s</string>
+    <string name="spike_bars_ok">OK</string>
+    <string name="spike_bars_bad">BAD</string>
+    <string name="spike_no_frame">Waiting for video frame…</string>
 </resources>

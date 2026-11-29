@@ -1,6 +1,9 @@
 package com.drift.stream.spike
 
+import com.sun.jna.NativeLibrary
+import com.sun.jna.StringArray
 import uk.co.caprica.vlcj.binding.lib.LibC
+import uk.co.caprica.vlcj.binding.lib.LibVlc
 import uk.co.caprica.vlcj.binding.support.runtime.RuntimeUtil
 import uk.co.caprica.vlcj.factory.MediaPlayerFactory
 import uk.co.caprica.vlcj.factory.discovery.NativeDiscovery
@@ -174,21 +177,38 @@ object VlcLoader {
     }
 
     private fun loadFromDirectory(request: DirectoryLoadRequest): LoadedVlc {
-        val discovery =
-            NativeDiscovery(
-                ExplicitDirNativeDiscoveryStrategy(
-                    vlcDir = request.dirPath,
-                    setPluginPathEnv = request.setPluginPathEnv,
-                ),
+        val strategy =
+            ExplicitDirNativeDiscoveryStrategy(
+                vlcDir = request.dirPath,
+                setPluginPathEnv = request.setPluginPathEnv,
             )
-        check(discovery.discover()) {
-            "VLC directory (${request.loaderChoice}) failed to load libvlc: ${request.dirPath}"
-        }
-        val factory = MediaPlayerFactory(discovery, request.extraArgs)
+        val (factory, discoveredDir) =
+            if (!request.setPluginPathEnv) {
+                val foundPath =
+                    checkNotNull(strategy.discover()) {
+                        "VLC directory (${request.loaderChoice}) failed: ${request.dirPath}"
+                    }
+                NativeLibrary.addSearchPath(RuntimeUtil.getLibVlcLibraryName(), foundPath)
+                val argsArray = request.extraArgs.toTypedArray()
+                val probe =
+                    checkNotNull(LibVlc.libvlc_new(argsArray.size, StringArray(argsArray))) {
+                        "libvlc_new returned null without VLC_PLUGIN_PATH (args=${request.extraArgs})"
+                    }
+                LibVlc.libvlc_release(probe)
+                val nullDiscovery: NativeDiscovery? = null
+                MediaPlayerFactory(nullDiscovery, request.extraArgs) to foundPath
+            } else {
+                val discovery = NativeDiscovery(strategy)
+                check(discovery.discover()) {
+                    "VLC directory (${request.loaderChoice}) failed to load libvlc: ${request.dirPath}"
+                }
+                MediaPlayerFactory(discovery, request.extraArgs) to
+                    (discovery.discoveredPath() ?: request.dirPath)
+            }
         return LoadedVlc(
             factory = factory,
             libvlcVersion = factory.application().version(),
-            libvlcDir = discovery.discoveredPath() ?: request.dirPath,
+            libvlcDir = discoveredDir,
             loaderChoice = request.loaderChoice,
             bundleDir = request.bundleDir,
             resourcesDir = request.resourcesDir,

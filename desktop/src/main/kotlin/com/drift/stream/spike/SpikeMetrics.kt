@@ -75,6 +75,8 @@ data class SpikeEnvironmentInfo(
     val libvlcVersion: String,
     val libvlcDir: String,
     val loaderChoice: String,
+    val bundleDir: String? = null,
+    val resourcesDir: String? = null,
 )
 
 data class SpikePlaybackStats(
@@ -105,10 +107,24 @@ data class SpikeWindowedMetrics(
     val sessionType: String,
 )
 
+data class SpikeSelfTestMetrics(
+    val factoryInitMs: Long,
+    val httpOk: Boolean,
+    val httpSeekOk: Boolean,
+    val httpFirstFrameMs: Long,
+    val postSeekTimeMs: Long,
+    val bundlePlugins: Int,
+    val systemPlugins: Int,
+    val pluginsFromBundleOk: Boolean,
+    val pluginCheckMethod: String,
+    val error: String? = null,
+)
+
 data class SpikeResult(
     val env: SpikeEnvironmentInfo,
     val playback: SpikePlaybackStats,
     val windowed: SpikeWindowedMetrics? = null,
+    val selfTest: SpikeSelfTestMetrics? = null,
 ) {
     fun toJson(): String {
         val pairs =
@@ -120,6 +136,8 @@ data class SpikeResult(
                 add("libvlcVersion" to env.libvlcVersion)
                 add("libvlcDir" to env.libvlcDir)
                 add("loaderChoice" to env.loaderChoice)
+                add("bundleDir" to env.bundleDir)
+                add("resourcesDir" to env.resourcesDir)
                 add("clip" to playback.clip)
                 add("approach" to playback.approach)
                 add("expectedFrames" to playback.expectedFrames)
@@ -132,22 +150,48 @@ data class SpikeResult(
                 add("barsOk" to playback.barsOk)
                 add("cpuSeconds" to playback.cpuSeconds)
                 add("peakHeapMb" to playback.peakHeapMb)
-                windowed?.let { w ->
-                    add("composeFramesMain" to w.composeFramesMain)
-                    add("composeFramesMini" to w.composeFramesMini)
-                    add("fullscreenToggleMsMax" to w.fullscreenToggleMsMax)
-                    add("framesAfterFullscreenOk" to w.framesAfterFullscreenOk)
-                    add("miniOpenMs" to w.miniOpenMs)
-                    add("robotKeys" to w.robotKeys)
-                    add("keysHandled" to w.keysHandled)
-                    add("composeBarsOk" to w.composeBarsOk)
-                    add("alwaysOnTopFlag" to w.alwaysOnTopFlag)
-                    add("sessionType" to w.sessionType)
-                }
+                appendWindowedPairs(this, windowed)
+                appendSelfTestPairs(this, selfTest)
             }
         return pairs.joinToString(prefix = "{", postfix = "}", separator = ",") { (k, v) ->
             "\"${escapeJson(k)}\":${formatJsonValue(v)}"
         }
+    }
+}
+
+private fun appendWindowedPairs(
+    pairs: MutableList<Pair<String, Any?>>,
+    windowed: SpikeWindowedMetrics?,
+) {
+    windowed?.let { w ->
+        pairs.add("composeFramesMain" to w.composeFramesMain)
+        pairs.add("composeFramesMini" to w.composeFramesMini)
+        pairs.add("fullscreenToggleMsMax" to w.fullscreenToggleMsMax)
+        pairs.add("framesAfterFullscreenOk" to w.framesAfterFullscreenOk)
+        pairs.add("miniOpenMs" to w.miniOpenMs)
+        pairs.add("robotKeys" to w.robotKeys)
+        pairs.add("keysHandled" to w.keysHandled)
+        pairs.add("composeBarsOk" to w.composeBarsOk)
+        pairs.add("alwaysOnTopFlag" to w.alwaysOnTopFlag)
+        pairs.add("sessionType" to w.sessionType)
+    }
+}
+
+private fun appendSelfTestPairs(
+    pairs: MutableList<Pair<String, Any?>>,
+    selfTest: SpikeSelfTestMetrics?,
+) {
+    selfTest?.let { st ->
+        pairs.add("factoryInitMs" to st.factoryInitMs)
+        pairs.add("httpOk" to st.httpOk)
+        pairs.add("httpSeekOk" to st.httpSeekOk)
+        pairs.add("httpFirstFrameMs" to st.httpFirstFrameMs)
+        pairs.add("postSeekTimeMs" to st.postSeekTimeMs)
+        pairs.add("bundlePlugins" to st.bundlePlugins)
+        pairs.add("systemPlugins" to st.systemPlugins)
+        pairs.add("pluginsFromBundleOk" to st.pluginsFromBundleOk)
+        pairs.add("pluginCheckMethod" to st.pluginCheckMethod)
+        st.error?.let { err -> pairs.add("error" to err) }
     }
 }
 

@@ -12,12 +12,23 @@ import com.drift.stream.di.dispatchersModule
 import com.drift.stream.platform.WindowDefaults
 import com.drift.stream.resources.Res
 import com.drift.stream.resources.app_name
+import com.drift.stream.spike.runVlcSelfTest
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import java.awt.Dimension
+import kotlin.system.exitProcess
 
-fun main() =
+private const val SELF_TEST_FLAG = "--vlc-selftest"
+
+fun main(args: Array<String>) {
+    if (args.firstOrNull() == SELF_TEST_FLAG) {
+        exitProcess(runVlcSelfTest(args))
+    }
+    launchDesktopApp()
+}
+
+private fun launchDesktopApp() =
     application {
         remember {
             startKoin {

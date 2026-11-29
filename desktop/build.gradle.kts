@@ -34,6 +34,10 @@ compose.desktop {
             packageVersion = desktopVersion
             description = "Desktop client for Stremio addons"
             vendor = "Drift Stream"
+            // vlcj CallbackVideoSurface reflects on sun.misc.Unsafe (jdk.unsupported),
+            // Pcs1bSelfTest serves HTTP range requests (jdk.httpserver) and reads peak heap
+            // via ManagementFactory (java.management).
+            modules("jdk.unsupported", "jdk.httpserver", "java.management")
             if (bundleVlc) {
                 appResourcesRootDir.set(layout.buildDirectory.dir("vlc-resources"))
             }
@@ -239,9 +243,17 @@ val prepareVlcBundle =
         outputs.upToDateWhen { false }
     }
 
-if (bundleVlc) {
-    tasks.matching { it.name == "prepareAppResources" || it.name == "createDistributable" }.configureEach {
+tasks.matching { it.name == "prepareAppResources" }.configureEach {
+    if (bundleVlc) {
         dependsOn(prepareVlcBundle)
+    }
+}
+
+tasks.matching { it.name == "createDistributable" }.configureEach {
+    inputs.property("bundleVlc", bundleVlc)
+    if (bundleVlc) {
+        dependsOn(prepareVlcBundle)
+        inputs.dir(layout.buildDirectory.dir("vlc-resources"))
     }
 }
 
@@ -256,10 +268,10 @@ abstract class RunSelfTestFromImageTask : DefaultTask() {
     abstract val workingDirPath: Property<String>
 
     @get:Input
-    abstract val clipPath: Property<String>
+    abstract val clipArg: Property<String>
 
-    @get:OutputFile
-    abstract val outFile: RegularFileProperty
+    @get:Input
+    abstract val outArg: Property<String>
 
     @get:Input
     abstract val ldLibraryPath: Property<String>
@@ -269,11 +281,13 @@ abstract class RunSelfTestFromImageTask : DefaultTask() {
 
     @TaskAction
     fun runSelfTest() {
+        val baseDir = File(workingDirPath.get())
         val launcher = File(launcherPath.get())
         if (!launcher.isFile) {
             throw GradleException("Packaged launcher not found: ${launcher.absolutePath}")
         }
-        val targetOut = outFile.get().asFile
+        val clipFile = File(clipArg.get()).let { if (it.isAbsolute) it else baseDir.resolve(it) }
+        val targetOut = File(outArg.get()).let { if (it.isAbsolute) it else baseDir.resolve(it) }
         targetOut.parentFile?.mkdirs()
         if (targetOut.exists() && !targetOut.delete()) {
             throw GradleException("Unable to delete stale self-test output: ${targetOut.absolutePath}")
@@ -288,7 +302,7 @@ abstract class RunSelfTestFromImageTask : DefaultTask() {
             buildList {
                 add("--vlc-selftest")
                 add("--clip")
-                add(clipPath.get())
+                add(clipFile.absolutePath)
                 add("--out")
                 add(targetOut.absolutePath)
                 addAll(extra)
@@ -296,7 +310,7 @@ abstract class RunSelfTestFromImageTask : DefaultTask() {
         val ldPath = ldLibraryPath.get().trim()
         val result =
             execOperations.exec {
-                workingDir = File(workingDirPath.get())
+                workingDir = baseDir
                 if (ldPath.isNotEmpty()) {
                     environment("LD_LIBRARY_PATH", ldPath)
                 }
@@ -329,9 +343,8 @@ tasks.register<RunSelfTestFromImageTask>("runSelfTestFromImage") {
     description = "Runs the packaged app launcher with --vlc-selftest and checks exit code + JSON output"
     launcherPath.set(selfTestLauncherFile.map { it.asFile.absolutePath })
     workingDirPath.set(projectDir.absolutePath)
-    clipPath.set(selfTestClipProp.map { file(it).absolutePath })
-    outFile.set(selfTestOutProp.map { layout.projectDirectory.file(it) })
+    clipArg.set(selfTestClipProp)
+    outArg.set(selfTestOutProp)
     ldLibraryPath.set(selfTestLdPathProp)
     extraArgs.set(selfTestExtraArgsProp)
-    outputs.upToDateWhen { false }
 }

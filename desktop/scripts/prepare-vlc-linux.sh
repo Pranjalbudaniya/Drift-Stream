@@ -54,6 +54,7 @@ cp -L "$LIBVLC_SO5" "${TARGET_DIR}/libvlc.so.5"
 cp -L "$LIBVLC_SO5" "${TARGET_DIR}/libvlc.so"
 cp -L "$LIBVLCCORE_SO9" "${TARGET_DIR}/libvlccore.so.9"
 cp -RL "$PLUGINS_SRC_DIR" "${TARGET_DIR}/plugins"
+rm -f "${TARGET_DIR}/plugins/plugins.dat"
 
 echo "=== prepare-vlc-linux ==="
 echo "source_libvlc=${LIBVLC_SO5} (real=$(readlink -f "$LIBVLC_SO5"))"

@@ -63,16 +63,16 @@ list_zip_head() {
   local zip_path="$2"
   case "$tool" in
     unzip)
-      unzip -l "$zip_path" | head -40
+      unzip -l "$zip_path" | awk 'NR <= 40 { print }'
       ;;
     bsdtar)
-      bsdtar -tf "$zip_path" | head -40
+      bsdtar -tf "$zip_path" | awk 'NR <= 40 { print }'
       ;;
     python3)
-      python3 -m zipfile -l "$zip_path" | head -40
+      python3 -m zipfile -l "$zip_path" | awk 'NR <= 40 { print }'
       ;;
     powershell)
-      python3 -c "import zipfile; z=zipfile.ZipFile(r'$zip_path'); print('\n'.join(z.namelist()[:40]))" 2>/dev/null || echo "archive listing unavailable"
+      ZIP_PATH="$zip_path" python3 -c "import os, zipfile; z=zipfile.ZipFile(os.environ['ZIP_PATH']); print('\n'.join(z.namelist()[:40]))" 2>/dev/null || echo "archive listing unavailable"
       ;;
   esac
 }
@@ -88,7 +88,7 @@ UNPACK_TOOL="$(pick_unpack_tool)"
 echo "unpack_tool=$UNPACK_TOOL"
 
 mkdir -p "$CACHE_DIR"
-curl -fL -sS "$VLC_SHA_URL" -o "${CACHE_DIR}/${VLC_ZIP_NAME}.sha256"
+curl --connect-timeout 30 --retry 3 -fL -sS "$VLC_SHA_URL" -o "${CACHE_DIR}/${VLC_ZIP_NAME}.sha256"
 
 NEED_DOWNLOAD=1
 if [[ -f "${CACHE_DIR}/${VLC_ZIP_NAME}" ]]; then
@@ -102,7 +102,7 @@ fi
 
 if [[ "$NEED_DOWNLOAD" -eq 1 ]]; then
   echo "downloading=$VLC_ZIP_URL"
-  curl -fL -sS "$VLC_ZIP_URL" -o "${CACHE_DIR}/${VLC_ZIP_NAME}"
+  curl --connect-timeout 30 --retry 3 -fL -sS "$VLC_ZIP_URL" -o "${CACHE_DIR}/${VLC_ZIP_NAME}"
 fi
 
 (cd "$CACHE_DIR" && sha256sum -c "${VLC_ZIP_NAME}.sha256")

@@ -12,6 +12,7 @@ import com.drift.stream.di.dispatchersModule
 import com.drift.stream.platform.WindowDefaults
 import com.drift.stream.resources.Res
 import com.drift.stream.resources.app_name
+import com.drift.stream.spike.runTorrentSelfTest
 import com.drift.stream.spike.runVlcSelfTest
 import org.jetbrains.compose.resources.stringResource
 import org.koin.core.context.startKoin
@@ -20,10 +21,12 @@ import java.awt.Dimension
 import kotlin.system.exitProcess
 
 private const val SELF_TEST_FLAG = "--vlc-selftest"
+private const val TORRENT_SELF_TEST_FLAG = "--torrent-selftest"
 
 fun main(args: Array<String>) {
-    if (args.firstOrNull() == SELF_TEST_FLAG) {
-        exitProcess(runVlcSelfTest(args))
+    when (args.firstOrNull()) {
+        SELF_TEST_FLAG -> exitProcess(runVlcSelfTest(args))
+        TORRENT_SELF_TEST_FLAG -> exitProcess(runTorrentSelfTest(args))
     }
     launchDesktopApp()
 }

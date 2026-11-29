@@ -36,8 +36,8 @@ compose.desktop {
             vendor = "Drift Stream"
             // vlcj CallbackVideoSurface reflects on sun.misc.Unsafe (jdk.unsupported),
             // Pcs1bSelfTest serves HTTP range requests (jdk.httpserver) and reads peak heap
-            // via ManagementFactory (java.management).
-            modules("jdk.unsupported", "jdk.httpserver", "java.management")
+            // via ManagementFactory (java.management), and jlibtorrent uses java.util.logging.
+            modules("jdk.unsupported", "jdk.httpserver", "java.management", "java.logging")
             if (bundleVlc) {
                 appResourcesRootDir.set(layout.buildDirectory.dir("vlc-resources"))
             }
@@ -296,7 +296,10 @@ abstract class RunSelfTestFromImageTask : DefaultTask() {
     abstract val workingDirPath: Property<String>
 
     @get:Input
-    abstract val clipArg: Property<String>
+    abstract val entryFlag: Property<String>
+
+    @get:Input
+    abstract val clipArgs: ListProperty<String>
 
     @get:Input
     abstract val outArg: Property<String>
@@ -314,7 +317,10 @@ abstract class RunSelfTestFromImageTask : DefaultTask() {
         if (!launcher.isFile) {
             throw GradleException("Packaged launcher not found: ${launcher.absolutePath}")
         }
-        val clipFile = File(clipArg.get()).let { if (it.isAbsolute) it else baseDir.resolve(it) }
+        val resolvedClips =
+            clipArgs.get().map { raw ->
+                File(raw).let { if (it.isAbsolute) it else baseDir.resolve(it) }.absolutePath
+            }
         val targetOut = File(outArg.get()).let { if (it.isAbsolute) it else baseDir.resolve(it) }
         targetOut.parentFile?.mkdirs()
         if (targetOut.exists() && !targetOut.delete()) {
@@ -328,9 +334,11 @@ abstract class RunSelfTestFromImageTask : DefaultTask() {
                 .filter { it.isNotEmpty() }
         val argsList =
             buildList {
-                add("--vlc-selftest")
-                add("--clip")
-                add(clipFile.absolutePath)
+                add(entryFlag.get())
+                for (clipPath in resolvedClips) {
+                    add("--clip")
+                    add(clipPath)
+                }
                 add("--out")
                 add(targetOut.absolutePath)
                 addAll(extra)
@@ -362,6 +370,8 @@ val selfTestLauncherFile =
     }
 val selfTestClipProp = providers.gradleProperty("selftest.clip").orElse("spike/media/pcs1-1080p30.mp4")
 val selfTestOutProp = providers.gradleProperty("selftest.out").orElse("build/spike/pcs1b-$selfTestOsTag-selftest.json")
+val torrentSelfTestOutProp =
+    providers.gradleProperty("selftest.out").orElse("build/spike/pcs2-$selfTestOsTag-selftest.json")
 val selfTestLdPathProp = providers.gradleProperty("selftest.ldLibraryPath").orElse("")
 val selfTestExtraArgsProp = providers.gradleProperty("selftest.extraArgs").orElse("")
 
@@ -370,8 +380,28 @@ tasks.register<RunSelfTestFromImageTask>("runSelfTestFromImage") {
     description = "Runs the packaged app launcher with --vlc-selftest and checks exit code + JSON output"
     launcherPath.set(selfTestLauncherFile.map { it.asFile.absolutePath })
     workingDirPath.set(projectDir.absolutePath)
-    clipArg.set(selfTestClipProp)
+    entryFlag.set("--vlc-selftest")
+    clipArgs.set(selfTestClipProp.map { listOf(it) })
     outArg.set(selfTestOutProp)
+    ldLibraryPath.set(selfTestLdPathProp)
+    extraArgs.set(selfTestExtraArgsProp)
+}
+
+val torrentSelfTestClips =
+    providers
+        .gradleProperty("selftest.clip")
+        .orNull
+        ?.let(::listOf)
+        ?: listOf("spike/media/pcs1-1080p30.mp4", "spike/media/pcs2-tailindex-1080p30.mp4")
+
+tasks.register<RunSelfTestFromImageTask>("runTorrentSelfTestFromImage") {
+    group = "verification"
+    description = "Runs the packaged app launcher with --torrent-selftest and checks exit code + JSON output"
+    launcherPath.set(selfTestLauncherFile.map { it.asFile.absolutePath })
+    workingDirPath.set(projectDir.absolutePath)
+    entryFlag.set("--torrent-selftest")
+    clipArgs.set(torrentSelfTestClips)
+    outArg.set(torrentSelfTestOutProp)
     ldLibraryPath.set(selfTestLdPathProp)
     extraArgs.set(selfTestExtraArgsProp)
 }

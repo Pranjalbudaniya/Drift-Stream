@@ -367,9 +367,11 @@ class SpikeTorrentSession internal constructor(
             if (closed || outOfBounds) {
                 return ByteArray(0)
             }
-            val toRead = min(length.toLong(), clipSizeBytes - offset).toInt()
-            val endInclusive = offset + toRead.toLong() - 1L
-            val neededPieces = pieceRangeForBytes(clipOffsetBytes, pieceLength, offset, endInclusive)
+            val absoluteOffset = clipOffsetBytes + offset
+            val firstPiece = (absoluteOffset / pieceLength).toInt()
+            val bytesLeftInPiece = ((firstPiece.toLong() + 1L) * pieceLength.toLong() - absoluteOffset).toInt()
+            val toRead = minOf(length.toLong(), clipSizeBytes - offset, bytesLeftInPiece.toLong()).toInt()
+            val neededPieces = firstPiece..firstPiece
             retargetIfMissing(neededPieces)
             awaitPieces(neededPieces)
             return readSliceFromDisk(offset, toRead)

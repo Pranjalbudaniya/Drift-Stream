@@ -1,0 +1,184 @@
+name: desktop-spike-s1b
+
+on:
+  push:
+    branches: ['pc-s1b-**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  spike-s1b:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew checkAll
+
+      - name: Install VLC, bundle, and run packaged self-test (Ubuntu baseline)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          # Uses full distro vlc package as the glibc-baseline experiment; does not verify minimal package subset.
+          sudo apt-get install -y vlc
+
+          ./gradlew createDistributable
+          APP_DIR="build/compose/binaries/main/app/drift-stream"
+          NO_BUNDLE_BYTES="$(du -sb "$APP_DIR" | awk '{print $1}')"
+          NO_BUNDLE_ZIP9_BYTES="$(python3 -c '
+          import os, zipfile
+          src, dst = "build/compose/binaries/main/app/drift-stream", "build/spike/app-nobundle-linux.zip"
+          os.makedirs("build/spike", exist_ok=True)
+          with zipfile.ZipFile(dst, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+              for r, _, fs in os.walk(src):
+                  for f in fs:
+                      p = os.path.join(r, f)
+                      if not os.path.islink(p): zf.write(p, os.path.relpath(p, os.path.dirname(src)))
+          print(os.path.getsize(dst))
+          ')"
+
+          ./gradlew -Pbundle.vlc=true createDistributable
+          BUNDLE_DIR="$PWD/$APP_DIR/lib/app/resources/vlc"
+          BUNDLE_BYTES="$(du -sb build/vlc-resources/linux-x64/vlc | awk '{print $1}')"
+          WITH_BUNDLE_BYTES="$(du -sb "$APP_DIR" | awk '{print $1}')"
+          WITH_BUNDLE_ZIP9_BYTES="$(python3 -c '
+          import os, zipfile
+          src, dst = "build/compose/binaries/main/app/drift-stream", "build/spike/app-withbundle-linux.zip"
+          with zipfile.ZipFile(dst, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+              for r, _, fs in os.walk(src):
+                  for f in fs:
+                      p = os.path.join(r, f)
+                      if not os.path.islink(p): zf.write(p, os.path.relpath(p, os.path.dirname(src)))
+          print(os.path.getsize(dst))
+          ')"
+          rm -f build/spike/app-nobundle-linux.zip build/spike/app-withbundle-linux.zip
+
+          echo "=== E2 probe without LD_LIBRARY_PATH (non-gating) ==="
+          ./gradlew runSelfTestFromImage -Pselftest.out=build/spike/pcs1b-linux-e2.json || true
+          echo "=== Bundled self-test with LD_LIBRARY_PATH (cold, then warm) ==="
+          ./gradlew runSelfTestFromImage -Pselftest.ldLibraryPath="$BUNDLE_DIR" -Pselftest.out=build/spike/pcs1b-linux-selftest.json
+          ./gradlew runSelfTestFromImage -Pselftest.ldLibraryPath="$BUNDLE_DIR" -Pselftest.out=build/spike/pcs1b-linux-warm.json
+
+          echo "=== E1 closure and highest GLIBC on Ubuntu baseline ==="
+          python3 - <<'PY' | tee build/spike/size-table-ubuntu.txt
+          import os, re, subprocess
+          root = "build/vlc-resources/linux-x64/vlc"
+          bins = [os.path.join(root, "libvlc.so.5"), os.path.join(root, "libvlccore.so.9")]
+          for r, _, fs in os.walk(os.path.join(root, "plugins")):
+              for f in sorted(fs):
+                  if f.endswith(".so"):
+                      bins.append(os.path.join(r, f))
+          base = ("libc.so.", "libm.so.", "libpthread.so.", "libdl.so.", "librt.so.", "ld-linux", "libvlc.so.", "libvlccore.so.")
+          deps = {}
+          for b in bins:
+              out = subprocess.check_output(["ldd", b], text=True, stderr=subprocess.STDOUT)
+              for line in out.splitlines():
+                  if "=>" in line:
+                      s, r = [x.strip() for x in line.split("=>", 1)]
+                      if r.startswith("not found"): continue
+                      p = r.split()[0]
+                  else:
+                      tok = line.split()[0] if line else ""
+                      if not tok.startswith("/"): continue
+                      s, p = os.path.basename(tok), tok
+                  if s.startswith(base): continue
+                  rp = os.path.realpath(p)
+                  if rp not in deps:
+                      deps[rp] = os.path.getsize(rp)
+          print(f"closure_binaries={len(bins)} distinct_external_deps={len(deps)} closure_bytes={sum(deps.values())}")
+          for sample in [os.path.join(root, "libvlccore.so.9"), os.path.join(root, "plugins/codec/libavcodec_plugin.so"), os.path.join(root, "plugins/demux/libmkv_plugin.so")]:
+              if os.path.exists(sample):
+                  out = subprocess.check_output(["objdump", "-T", sample], text=True)
+                  vers = sorted(set(re.findall(r"GLIBC_[0-9]+(?:\.[0-9]+)*", out)), key=lambda s: [int(x) for x in s.split("_", 1)[1].split(".")])
+                  print(f"{os.path.basename(sample)} max_glibc={vers[-5:]}")
+          PY
+          {
+            echo "linux_bundle_bytes=${BUNDLE_BYTES}"
+            echo "app_without_bundle_bytes=${NO_BUNDLE_BYTES}"
+            echo "app_without_bundle_zip9_bytes=${NO_BUNDLE_ZIP9_BYTES}"
+            echo "app_with_bundle_bytes=${WITH_BUNDLE_BYTES}"
+            echo "app_with_bundle_zip9_bytes=${WITH_BUNDLE_ZIP9_BYTES}"
+          } | tee -a build/spike/size-table-ubuntu.txt
+
+      - name: Bundle VLC, test cold vs cached warm self-test (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          echo "=== Check preinstalled VLC (A5) ==="
+          which vlc 2>/dev/null || echo "no vlc on PATH"
+          reg query "HKLM\\SOFTWARE\\VideoLAN\\VLC" 2>/dev/null || reg query "HKCU\\SOFTWARE\\VideoLAN\\VLC" 2>/dev/null || echo "no VLC registry key"
+
+          mkdir -p build/spike
+          ./gradlew createDistributable
+          APP_DIR="build/compose/binaries/main/app/drift-stream"
+          NO_BUNDLE_BYTES="$(du -sb "$APP_DIR" | awk '{print $1}')"
+          NO_BUNDLE_ZIP9_BYTES="$(python3 -c '
+          import os, zipfile
+          src, dst = "build/compose/binaries/main/app/drift-stream", "build/spike/app-nobundle-win.zip"
+          with zipfile.ZipFile(dst, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+              for r, _, fs in os.walk(src):
+                  for f in fs:
+                      zf.write(os.path.join(r, f), os.path.relpath(os.path.join(r, f), os.path.dirname(src)))
+          print(os.path.getsize(dst))
+          ')"
+
+          ./gradlew -Pbundle.vlc=true createDistributable
+          ZIP_BYTES="$(wc -c < build/vlc-cache/win64/vlc-3.0.24-win64.zip | tr -d ' ')"
+          UNPACKED_BYTES="$(du -sb build/vlc-cache/win64/unpacked/vlc-3.0.24 | awk '{print $1}')"
+          BUNDLE_BYTES="$(du -sb build/vlc-resources/windows-x64/vlc | awk '{print $1}')"
+
+          echo "=== Cold self-test (no plugins.dat) ==="
+          ./gradlew runSelfTestFromImage -Pselftest.out=build/spike/pcs1b-windows-cold.json
+
+          CACHE_GEN="build/vlc-cache/win64/unpacked/vlc-3.0.24/vlc-cache-gen.exe"
+          IMAGE_PLUGINS="$(find "$APP_DIR" -type d -name plugins -path '*/vlc/plugins' | head -1)"
+          if [[ -f "$CACHE_GEN" && -n "$IMAGE_PLUGINS" ]]; then
+            echo "Running vlc-cache-gen.exe on $IMAGE_PLUGINS"
+            "$CACHE_GEN" "$(cygpath -w "$IMAGE_PLUGINS")"
+          fi
+
+          echo "=== Warm self-test (after vlc-cache-gen) ==="
+          ./gradlew runSelfTestFromImage -Pselftest.out=build/spike/pcs1b-windows-selftest.json
+          ./gradlew runSelfTestFromImage -Pselftest.out=build/spike/pcs1b-windows-warm2.json
+
+          WITH_BUNDLE_BYTES="$(du -sb "$APP_DIR" | awk '{print $1}')"
+          WITH_BUNDLE_ZIP9_BYTES="$(python3 -c '
+          import os, zipfile
+          src, dst = "build/compose/binaries/main/app/drift-stream", "build/spike/app-withbundle-win.zip"
+          with zipfile.ZipFile(dst, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+              for r, _, fs in os.walk(src):
+                  for f in fs:
+                      zf.write(os.path.join(r, f), os.path.relpath(os.path.join(r, f), os.path.dirname(src)))
+          print(os.path.getsize(dst))
+          ')"
+          rm -f build/spike/app-nobundle-win.zip build/spike/app-withbundle-win.zip
+
+          {
+            echo "win_zip_bytes=${ZIP_BYTES}"
+            echo "win_unpacked_bytes=${UNPACKED_BYTES}"
+            echo "win_trimmed_bundle_bytes=${BUNDLE_BYTES}"
+            echo "app_without_bundle_bytes=${NO_BUNDLE_BYTES}"
+            echo "app_without_bundle_zip9_bytes=${NO_BUNDLE_ZIP9_BYTES}"
+            echo "app_with_bundle_bytes=${WITH_BUNDLE_BYTES}"
+            echo "app_with_bundle_zip9_bytes=${WITH_BUNDLE_ZIP9_BYTES}"
+          } | tee build/spike/size-table-windows.txt
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pcs1b-results-${{ matrix.os }}
+          path: |
+            desktop/build/spike/*.json
+            desktop/build/spike/size-table-*.txt

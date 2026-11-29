@@ -6,6 +6,7 @@ koin = "4.2.2"
 kotlinxCoroutines = "1.11.0"
 junit = "4.13.2"
 vlcj = "4.12.1"
+jlibtorrent = "2.0.12.9"
 detekt = "2.0.0-alpha.6"
 spotless = "8.10.4"
 ktlint = "1.8.0"
@@ -26,6 +27,9 @@ junit = { module = "junit:junit", version.ref = "junit" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
 kotlin-test-junit = { module = "org.jetbrains.kotlin:kotlin-test-junit", version.ref = "kotlin" }
 vlcj = { module = "uk.co.caprica:vlcj", version.ref = "vlcj" }
+jlibtorrent-core = { module = "com.frostwire:jlibtorrent", version.ref = "jlibtorrent" }
+jlibtorrent-linux-x64 = { module = "com.frostwire:jlibtorrent-linux-x86_64", version.ref = "jlibtorrent" }
+jlibtorrent-windows = { module = "com.frostwire:jlibtorrent-windows", version.ref = "jlibtorrent" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

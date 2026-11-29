@@ -171,6 +171,18 @@ tasks.register("checkAll") {
     )
 }
 
+val hostOsName = System.getProperty("os.name").orEmpty().lowercase()
+val hostArchName = System.getProperty("os.arch").orEmpty().lowercase()
+val isWindowsHost = hostOsName.contains("win")
+val isLinuxHost = hostOsName.contains("linux")
+val isX8664Host = hostArchName == "amd64" || hostArchName == "x86_64"
+val jlibtorrentNativeLib =
+    when {
+        isLinuxHost && isX8664Host -> libs.jlibtorrent.linux.x64
+        isWindowsHost && isX8664Host -> libs.jlibtorrent.windows
+        else -> throw GradleException("Unsupported host for jlibtorrent natives: os=$hostOsName arch=$hostArchName")
+    }
+
 dependencies {
     implementation(compose.desktop.currentOs)
     implementation(libs.compose.material3)
@@ -179,6 +191,8 @@ dependencies {
     implementation(libs.koin.compose)
     implementation(libs.kotlinx.coroutines.swing)
     implementation(libs.vlcj)
+    implementation(libs.jlibtorrent.core)
+    implementation(jlibtorrentNativeLib)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
@@ -219,13 +233,6 @@ tasks.register<JavaExec>("runSpikeS1Headless") {
         vlcDir = vlcDirOption,
     )
 }
-
-val isWindowsHost =
-    System
-        .getProperty("os.name")
-        .orEmpty()
-        .lowercase()
-        .contains("win")
 
 val prepareVlcScript =
     if (isWindowsHost) {

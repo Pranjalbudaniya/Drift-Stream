@@ -30,9 +30,13 @@ generate_clip() {
 
 generate_clip "pcs1-720p30.mp4" 1280 720
 generate_clip "pcs1-1080p30.mp4" 1920 1080
+ffmpeg -y -hide_banner -loglevel error \
+    -i "$OUT_DIR/pcs1-1080p30.mp4" \
+    -c copy \
+    "$OUT_DIR/pcs2-tailindex-1080p30.mp4"
 
 ls -lh "$OUT_DIR"
-for clip in "$OUT_DIR/pcs1-720p30.mp4" "$OUT_DIR/pcs1-1080p30.mp4"; do
+for clip in "$OUT_DIR/pcs1-720p30.mp4" "$OUT_DIR/pcs1-1080p30.mp4" "$OUT_DIR/pcs2-tailindex-1080p30.mp4"; do
     echo "=== ffprobe: $(basename "$clip") ==="
     ffprobe -v error -select_streams v:0 \
         -count_frames \

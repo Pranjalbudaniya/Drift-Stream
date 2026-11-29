@@ -1,7 +1,7 @@
 package com.drift.stream.spike
 
-const val DEFAULT_HEAD_WINDOW_PIECES = 12
-const val DEFAULT_TAIL_PIECES = 4
+const val DEFAULT_HEAD_WINDOW_PIECES = 4
+const val DEFAULT_TAIL_PIECES = 2
 const val DEFAULT_DEADLINE_SPACING_MS = 200
 
 data class PieceDeadline(

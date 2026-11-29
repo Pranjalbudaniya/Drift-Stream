@@ -176,6 +176,7 @@ val hostArchName = System.getProperty("os.arch").orEmpty().lowercase()
 val isWindowsHost = hostOsName.contains("win")
 val isLinuxHost = hostOsName.contains("linux")
 val isX8664Host = hostArchName == "amd64" || hostArchName == "x86_64"
+val selfTestOsTag = if (isWindowsHost) "windows" else "linux"
 val jlibtorrentNativeLib =
     when {
         isLinuxHost && isX8664Host -> libs.jlibtorrent.linux.x64
@@ -232,6 +233,26 @@ tasks.register<JavaExec>("runSpikeS1Headless") {
         entryMainClass = "com.drift.stream.spike.Pcs1HeadlessKt",
         vlcDir = vlcDirOption,
     )
+}
+
+tasks.register<JavaExec>("runSpikeS2Headless") {
+    group = "application"
+    description = "Runs the headless jlibtorrent + vlcj loopback streaming spike"
+    jvmArgs("-Djava.awt.headless=true")
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("com.drift.stream.spike.Pcs2TorrentKt")
+    args(
+        "--clip",
+        "spike/media/pcs1-1080p30.mp4",
+        "--clip",
+        "spike/media/pcs2-tailindex-1080p30.mp4",
+        "--out",
+        "build/spike/pcs2-$selfTestOsTag-headless.json",
+    )
+    if (vlcDirOption != null) {
+        environment("VLC_PLUGIN_PATH", file("$vlcDirOption/plugins").absolutePath)
+        argumentProviders.add(CommandLineArgumentProvider { listOf("--vlc-dir", vlcDirOption) })
+    }
 }
 
 val prepareVlcScript =
@@ -333,7 +354,6 @@ abstract class RunSelfTestFromImageTask : DefaultTask() {
     }
 }
 
-val selfTestOsTag = if (isWindowsHost) "windows" else "linux"
 val selfTestLauncherFile =
     if (isWindowsHost) {
         layout.buildDirectory.file("compose/binaries/main/app/drift-stream/drift-stream.exe")

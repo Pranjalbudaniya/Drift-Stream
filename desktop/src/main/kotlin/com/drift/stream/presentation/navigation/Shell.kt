@@ -1,0 +1,171 @@
+package com.drift.stream.presentation.navigation
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.tooling.preview.Preview
+import com.drift.stream.domain.settings.AppSettings
+import com.drift.stream.domain.settings.NavLayout
+import com.drift.stream.domain.settings.ThemeMode
+import com.drift.stream.presentation.settings.SettingsEvent
+import com.drift.stream.presentation.settings.SettingsScreen
+import com.drift.stream.presentation.theme.DriftTheme
+
+@Composable
+fun Shell(
+    settings: AppSettings,
+    navigator: Navigator,
+    onSettingsEvent: (SettingsEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val stack by navigator.stack.collectAsState()
+    val currentRoute = stack.last()
+    val currentDestination = (currentRoute as Route.TopLevel).destination
+    val spec = remember(settings.navLayout) { shellSpec(settings.navLayout) }
+    var searchQuery by remember { mutableStateOf("") }
+    var searchFocused by remember { mutableStateOf(false) }
+    val searchFocusRequester = remember { FocusRequester() }
+
+    val layoutState =
+        ShellLayoutState(
+            destinations = spec.destinations,
+            selected = currentDestination,
+            searchQuery = searchQuery,
+            searchFocusRequester = searchFocusRequester,
+        )
+
+    Surface(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .searchShortcut(searchFocused = searchFocused, focusRequester = searchFocusRequester),
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            when (spec.placement) {
+                NavPlacement.LEFT -> {
+                    SidebarLayout(
+                        state = layoutState,
+                        onSelect = navigator::navigateTop,
+                        onSearchQueryChange = { searchQuery = it },
+                        onSearchFocusChange = { searchFocused = it },
+                    ) {
+                        ShellDestinationContent(currentDestination, settings, onSettingsEvent)
+                    }
+                }
+
+                NavPlacement.TOP -> {
+                    TopBarLayout(
+                        state = layoutState,
+                        onSelect = navigator::navigateTop,
+                        onSearchQueryChange = { searchQuery = it },
+                        onSearchFocusChange = { searchFocused = it },
+                    ) {
+                        ShellDestinationContent(currentDestination, settings, onSettingsEvent)
+                    }
+                }
+
+                NavPlacement.LEFT_RAIL -> {
+                    IconRailLayout(
+                        state = layoutState,
+                        onSelect = navigator::navigateTop,
+                        onSearchQueryChange = { searchQuery = it },
+                        onSearchFocusChange = { searchFocused = it },
+                    ) {
+                        ShellDestinationContent(currentDestination, settings, onSettingsEvent)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShellDestinationContent(
+    destination: Destination,
+    settings: AppSettings,
+    onSettingsEvent: (SettingsEvent) -> Unit,
+) {
+    when (destination) {
+        Destination.SETTINGS -> SettingsScreen(settings = settings, onEvent = onSettingsEvent)
+
+        Destination.HOME,
+        Destination.DISCOVER,
+        Destination.LIBRARY,
+        Destination.DOWNLOADS,
+        Destination.ADDONS,
+        -> PlaceholderScreen(destination = destination)
+    }
+}
+
+private fun Modifier.searchShortcut(
+    searchFocused: Boolean,
+    focusRequester: FocusRequester,
+): Modifier =
+    onPreviewKeyEvent { event ->
+        val triggered = isSearchShortcut(event, searchFocused)
+        if (triggered) {
+            focusRequester.requestFocus()
+        }
+        triggered
+    }
+
+internal fun isSearchShortcut(
+    event: KeyEvent,
+    searchFocused: Boolean,
+): Boolean =
+    if (event.type != KeyEventType.KeyDown) {
+        false
+    } else if (event.isCtrlPressed && !event.isAltPressed && event.key == Key.F) {
+        true
+    } else {
+        !searchFocused &&
+            !event.isCtrlPressed &&
+            !event.isAltPressed &&
+            !event.isMetaPressed &&
+            !event.isShiftPressed &&
+            event.key == Key.Slash
+    }
+
+@Preview
+@Composable
+internal fun ShellLightPreview() {
+    val settings = AppSettings(themeMode = ThemeMode.LIGHT, navLayout = NavLayout.SIDEBAR)
+    DriftTheme(settings = settings) {
+        Shell(
+            settings = settings,
+            navigator = remember { Navigator() },
+            onSettingsEvent = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+internal fun ShellDarkPreview() {
+    val settings = AppSettings(themeMode = ThemeMode.DARK, navLayout = NavLayout.SIDEBAR)
+    DriftTheme(settings = settings) {
+        Shell(
+            settings = settings,
+            navigator = remember { Navigator() },
+            onSettingsEvent = {},
+        )
+    }
+}

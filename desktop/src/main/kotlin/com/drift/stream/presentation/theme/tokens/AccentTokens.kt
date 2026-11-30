@@ -1,6 +1,8 @@
 package com.drift.stream.presentation.theme.tokens
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import com.drift.stream.resources.Res
 import com.drift.stream.resources.accent_amber
 import com.drift.stream.resources.accent_blue
@@ -16,13 +18,24 @@ import com.drift.stream.resources.accent_teal
 import com.drift.stream.resources.accent_violet
 import org.jetbrains.compose.resources.StringResource
 
+private const val ARGB_UNSIGNED_MASK = 0xFFFFFFFFL
+private const val LIGHT_CHECK_LUMINANCE_THRESHOLD = 0.5f
+private val LightSwatchCheckTint = Color(0xFF111111)
+private val DarkSwatchCheckTint = Color(0xFFFFFFFF)
+
 val BrandAccent = Color(0xFF6D5EF5)
 
 data class AccentSwatch(
     val id: String,
     val nameRes: StringResource,
     val color: Color,
-)
+) {
+    val argb: Long
+        get() = color.toArgb().toLong() and ARGB_UNSIGNED_MASK
+
+    val checkTint: Color
+        get() = if (color.luminance() > LIGHT_CHECK_LUMINANCE_THRESHOLD) LightSwatchCheckTint else DarkSwatchCheckTint
+}
 
 object AccentTokens {
     val swatches: List<AccentSwatch> =

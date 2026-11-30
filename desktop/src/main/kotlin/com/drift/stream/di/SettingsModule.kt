@@ -1,0 +1,45 @@
+package com.drift.stream.di
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import com.drift.stream.data.settings.DataStoreAppSettingsRepository
+import com.drift.stream.data.settings.SETTINGS_FILE_NAME
+import com.drift.stream.data.settings.SETTINGS_SUBDIR
+import com.drift.stream.data.settings.createAppSettingsDataStore
+import com.drift.stream.domain.settings.AppSettingsRepository
+import com.drift.stream.platform.ensureDataDir
+import com.drift.stream.presentation.settings.SettingsViewModel
+import com.drift.stream.presentation.theme.ThemeViewModel
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import org.koin.core.module.dsl.viewModel
+import org.koin.core.qualifier.named
+import org.koin.dsl.module
+import org.koin.dsl.onClose
+
+private val SettingsScope = named("settingsScope")
+
+val settingsModule =
+    module {
+        single<CoroutineScope>(SettingsScope) {
+            CoroutineScope(SupervisorJob() + get<CoroutineDispatcher>(IoDispatcher))
+        } onClose { scope ->
+            scope?.cancel()
+        }
+        single<DataStore<Preferences>> {
+            val settingsFile =
+                ensureDataDir()
+                    .resolve(SETTINGS_SUBDIR)
+                    .resolve(SETTINGS_FILE_NAME)
+                    .toFile()
+            createAppSettingsDataStore(
+                file = settingsFile,
+                scope = get(SettingsScope),
+            )
+        }
+        single<AppSettingsRepository> { DataStoreAppSettingsRepository(get()) }
+        viewModel { ThemeViewModel(get()) }
+        viewModel { SettingsViewModel(get()) }
+    }

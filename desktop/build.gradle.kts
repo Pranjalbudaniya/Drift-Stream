@@ -50,6 +50,12 @@ tasks.withType<Test>().configureEach {
     }
 }
 
+tasks.withType<JavaExec>().configureEach {
+    providers.systemProperty("drift.data.dir").orNull?.let { override ->
+        systemProperty("drift.data.dir", override)
+    }
+}
+
 spotless {
     kotlin {
         target("src/**/*.kt")

@@ -7,9 +7,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import com.drift.stream.domain.settings.AppSettings
 import com.drift.stream.presentation.theme.tokens.DarkExtendedColors
+import com.drift.stream.presentation.theme.tokens.Dimensions
 import com.drift.stream.presentation.theme.tokens.Elevation
 import com.drift.stream.presentation.theme.tokens.ExtendedColors
 import com.drift.stream.presentation.theme.tokens.LightExtendedColors
+import com.drift.stream.presentation.theme.tokens.LocalDimensions
 import com.drift.stream.presentation.theme.tokens.LocalDriftShapes
 import com.drift.stream.presentation.theme.tokens.LocalElevation
 import com.drift.stream.presentation.theme.tokens.LocalExtendedColors
@@ -44,6 +46,7 @@ fun DriftTheme(
     CompositionLocalProvider(
         LocalExtendedColors provides extendedColors,
         LocalSpacing provides Spacing(),
+        LocalDimensions provides Dimensions(),
         LocalDriftShapes provides shapes,
         LocalMotion provides Motion(),
         LocalElevation provides Elevation(),
@@ -60,6 +63,9 @@ fun DriftTheme(
 object DriftTheme {
     val spacing: Spacing
         @Composable get() = LocalSpacing.current
+
+    val dimensions: Dimensions
+        @Composable get() = LocalDimensions.current
 
     val shapes: Shapes
         @Composable get() = LocalDriftShapes.current

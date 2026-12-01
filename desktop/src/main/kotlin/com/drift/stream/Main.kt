@@ -3,6 +3,7 @@ package com.drift.stream
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
@@ -11,6 +12,7 @@ import com.drift.stream.di.appModule
 import com.drift.stream.di.dispatchersModule
 import com.drift.stream.di.settingsModule
 import com.drift.stream.platform.WindowDefaults
+import com.drift.stream.presentation.theme.tokens.icons.DriftLogoTile
 import com.drift.stream.resources.Res
 import com.drift.stream.resources.app_name
 import org.jetbrains.compose.resources.stringResource
@@ -37,6 +39,7 @@ fun main() =
                 exitApplication()
             },
             state = windowState,
+            icon = rememberVectorPainter(DriftLogoTile),
             title = stringResource(Res.string.app_name),
         ) {
             LaunchedEffect(window) {

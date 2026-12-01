@@ -5,7 +5,6 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import com.drift.stream.resources.Res
 import com.drift.stream.resources.accent_amber
-import com.drift.stream.resources.accent_blue
 import com.drift.stream.resources.accent_cyan
 import com.drift.stream.resources.accent_green
 import com.drift.stream.resources.accent_indigo
@@ -23,7 +22,7 @@ private const val LIGHT_CHECK_LUMINANCE_THRESHOLD = 0.5f
 private val LightSwatchCheckTint = Color(0xFF111111)
 private val DarkSwatchCheckTint = Color(0xFFFFFFFF)
 
-val BrandAccent = Color(0xFF6D5EF5)
+val BrandAccent = Color(0xFF2979C9)
 
 data class AccentSwatch(
     val id: String,
@@ -40,9 +39,8 @@ data class AccentSwatch(
 object AccentTokens {
     val swatches: List<AccentSwatch> =
         listOf(
-            AccentSwatch("violet", Res.string.accent_violet, BrandAccent),
+            AccentSwatch("violet", Res.string.accent_violet, Color(0xFF6D5EF5)),
             AccentSwatch("indigo", Res.string.accent_indigo, Color(0xFF3F51B5)),
-            AccentSwatch("blue", Res.string.accent_blue, Color(0xFF2979C9)),
             AccentSwatch("cyan", Res.string.accent_cyan, Color(0xFF00ACC1)),
             AccentSwatch("teal", Res.string.accent_teal, Color(0xFF00897B)),
             AccentSwatch("green", Res.string.accent_green, Color(0xFF2E8B57)),

@@ -7,4 +7,6 @@ data class ShellLayoutState(
     val selected: Destination,
     val searchQuery: String,
     val searchFocusRequester: FocusRequester,
+    val compactSearchOpen: Boolean = false,
+    val pendingSearchFocus: Boolean = false,
 )

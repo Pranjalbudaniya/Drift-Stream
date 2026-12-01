@@ -42,6 +42,8 @@ fun Shell(
     val spec = remember(settings.navLayout) { shellSpec(settings.navLayout) }
     var searchQuery by remember { mutableStateOf("") }
     var searchFocused by remember { mutableStateOf(false) }
+    var compactSearchOpen by remember { mutableStateOf(false) }
+    var pendingSearchFocus by remember { mutableStateOf(false) }
     val searchFocusRequester = remember { FocusRequester() }
 
     val layoutState =
@@ -50,13 +52,21 @@ fun Shell(
             selected = currentDestination,
             searchQuery = searchQuery,
             searchFocusRequester = searchFocusRequester,
+            compactSearchOpen = compactSearchOpen,
+            pendingSearchFocus = pendingSearchFocus,
         )
 
     Surface(
         modifier =
             modifier
                 .fillMaxSize()
-                .searchShortcut(searchFocused = searchFocused, focusRequester = searchFocusRequester),
+                .searchShortcut(
+                    searchFocused = searchFocused,
+                    onTriggerSearch = {
+                        compactSearchOpen = true
+                        pendingSearchFocus = true
+                    },
+                ),
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             when (spec.placement) {
@@ -66,6 +76,7 @@ fun Shell(
                         onSelect = navigator::navigateTop,
                         onSearchQueryChange = { searchQuery = it },
                         onSearchFocusChange = { searchFocused = it },
+                        onSearchFocusHandled = { pendingSearchFocus = false },
                     ) {
                         ShellDestinationContent(currentDestination, settings, onSettingsEvent)
                     }
@@ -77,6 +88,16 @@ fun Shell(
                         onSelect = navigator::navigateTop,
                         onSearchQueryChange = { searchQuery = it },
                         onSearchFocusChange = { searchFocused = it },
+                        onOpenCompactSearch = {
+                            compactSearchOpen = true
+                            pendingSearchFocus = true
+                        },
+                        onCloseCompactSearch = {
+                            compactSearchOpen = false
+                            searchFocused = false
+                            pendingSearchFocus = false
+                        },
+                        onSearchFocusHandled = { pendingSearchFocus = false },
                     ) {
                         ShellDestinationContent(currentDestination, settings, onSettingsEvent)
                     }
@@ -88,6 +109,7 @@ fun Shell(
                         onSelect = navigator::navigateTop,
                         onSearchQueryChange = { searchQuery = it },
                         onSearchFocusChange = { searchFocused = it },
+                        onSearchFocusHandled = { pendingSearchFocus = false },
                     ) {
                         ShellDestinationContent(currentDestination, settings, onSettingsEvent)
                     }
@@ -117,12 +139,12 @@ private fun ShellDestinationContent(
 
 private fun Modifier.searchShortcut(
     searchFocused: Boolean,
-    focusRequester: FocusRequester,
+    onTriggerSearch: () -> Unit,
 ): Modifier =
     onPreviewKeyEvent { event ->
         val triggered = isSearchShortcut(event, searchFocused)
         if (triggered) {
-            focusRequester.requestFocus()
+            onTriggerSearch()
         }
         triggered
     }

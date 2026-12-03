@@ -1,49 +1,41 @@
 package com.drift.stream
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.drift.stream.core.AppInfo
-import com.drift.stream.presentation.theme.AppTheme
-import com.drift.stream.resources.Res
-import com.drift.stream.resources.app_name
-import com.drift.stream.resources.app_version
-import com.drift.stream.resources.home_placeholder
-import org.jetbrains.compose.resources.stringResource
-import org.koin.compose.koinInject
-
-private val windowPadding = 24.dp
-private val contentSpacing = 8.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.drift.stream.presentation.navigation.Navigator
+import com.drift.stream.presentation.navigation.Shell
+import com.drift.stream.presentation.settings.SettingsViewModel
+import com.drift.stream.presentation.theme.DriftTheme
+import com.drift.stream.presentation.theme.ThemeUiState
+import com.drift.stream.presentation.theme.ThemeViewModel
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun App(appInfo: AppInfo = koinInject()) {
-    AppTheme {
-        Surface(modifier = Modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier.fillMaxSize().padding(windowPadding),
-                verticalArrangement = Arrangement.spacedBy(contentSpacing, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = stringResource(Res.string.app_name),
-                    style = MaterialTheme.typography.headlineMedium,
-                )
-                Text(
-                    text = stringResource(Res.string.app_version, appInfo.versionName),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = stringResource(Res.string.home_placeholder),
-                    style = MaterialTheme.typography.bodyLarge,
+fun App(
+    themeViewModel: ThemeViewModel = koinViewModel(),
+    settingsViewModel: SettingsViewModel = koinViewModel(),
+) {
+    val themeUiState by themeViewModel.uiState.collectAsStateWithLifecycle()
+    val navigator = remember { Navigator() }
+
+    when (val state = themeUiState) {
+        ThemeUiState.Loading -> {
+            DriftTheme {
+                Surface(modifier = Modifier.fillMaxSize()) {}
+            }
+        }
+
+        is ThemeUiState.Ready -> {
+            DriftTheme(settings = state.settings) {
+                Shell(
+                    settings = state.settings,
+                    navigator = navigator,
+                    onSettingsEvent = settingsViewModel::onEvent,
                 )
             }
         }

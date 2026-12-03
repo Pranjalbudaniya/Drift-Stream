@@ -50,6 +50,12 @@ tasks.withType<Test>().configureEach {
     }
 }
 
+tasks.withType<JavaExec>().configureEach {
+    providers.systemProperty("drift.data.dir").orNull?.let { override ->
+        systemProperty("drift.data.dir", override)
+    }
+}
+
 spotless {
     kotlin {
         target("src/**/*.kt")
@@ -163,11 +169,18 @@ dependencies {
     implementation(compose.desktop.currentOs)
     implementation(libs.compose.material3)
     implementation(libs.compose.components.resources)
+    implementation(libs.material.kolor)
+    implementation(libs.datastore.preferences.core)
+    implementation(libs.lifecycle.viewmodel)
+    implementation(libs.lifecycle.viewmodel.compose)
+    implementation(libs.lifecycle.runtime.compose)
     implementation(libs.koin.core)
     implementation(libs.koin.compose)
+    implementation(libs.koin.compose.viewmodel)
     implementation(libs.kotlinx.coroutines.swing)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.kotlin.test.junit)
+    testImplementation(libs.compose.ui.test)
 }

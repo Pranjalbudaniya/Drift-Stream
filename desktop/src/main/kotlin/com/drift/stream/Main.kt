@@ -9,6 +9,7 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.drift.stream.di.appModule
 import com.drift.stream.di.dispatchersModule
+import com.drift.stream.di.settingsModule
 import com.drift.stream.platform.WindowDefaults
 import com.drift.stream.resources.Res
 import com.drift.stream.resources.app_name
@@ -21,7 +22,7 @@ fun main() =
     application {
         remember {
             startKoin {
-                modules(dispatchersModule, appModule)
+                modules(dispatchersModule, appModule, settingsModule)
             }
         }
         val windowState =

@@ -89,3 +89,9 @@ Drift Stream is an independent project and is not affiliated with Stremio.
 
 Open-source licenses are listed in the app (Settings > About > Open-source licenses).
 jlibtorrent and MaterialKolor are MIT, libVLC is LGPL-2.1, and the bundled fonts are OFL.
+
+## Desktop (Windows and Linux)
+
+A PC app for Windows and Linux is in development in `desktop/`.
+It is licensed under GPL-3.0-or-later (see `desktop/LICENSE`).
+The Android app and its licenses are unaffected.

@@ -1,4 +1,6 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import java.io.ByteArrayOutputStream
+import java.nio.file.Files
 
 plugins {
     alias(libs.plugins.kotlin.jvm)
@@ -168,6 +170,63 @@ tasks.register("checkAll") {
         "detektTest",
         "spotlessCheck",
         hexGuardTask,
+    )
+}
+
+abstract class RunDbSelfTestFromImageTask : DefaultTask() {
+    @get:Inject
+    abstract val execOperations: ExecOperations
+
+    @get:InputDirectory
+    abstract val imageRootDir: DirectoryProperty
+
+    @get:Input
+    abstract val windowsHost: Property<Boolean>
+
+    @TaskAction
+    fun run() {
+        val root = imageRootDir.get().asFile
+        val executable =
+            if (windowsHost.get()) {
+                root.resolve("drift-stream.exe")
+            } else {
+                root.resolve("bin").resolve("drift-stream")
+            }
+        require(executable.isFile) { "Packaged launcher not found: ${executable.absolutePath}" }
+        val tempDir = Files.createTempDirectory("drift-db-selftest-").toFile()
+        val output = ByteArrayOutputStream()
+        try {
+            val result =
+                execOperations.exec {
+                    commandLine(executable.absolutePath, "--db-selftest", tempDir.absolutePath)
+                    standardOutput = output
+                    errorOutput = System.err
+                    isIgnoreExitValue = true
+                }
+            val stdoutText = output.toString(Charsets.UTF_8.name())
+            print(stdoutText)
+            val resultLine =
+                stdoutText.lines().firstOrNull { line -> line.startsWith("RESULT ") }
+                    ?: error("Missing RESULT line from packaged self-test")
+            if (!resultLine.contains("\"roundTripOk\":true")) {
+                error("Packaged self-test reported failure: $resultLine")
+            }
+            if (result.exitValue != 0) {
+                error("Packaged self-test exited with code ${result.exitValue}")
+            }
+        } finally {
+            tempDir.deleteRecursively()
+        }
+    }
+}
+
+tasks.register<RunDbSelfTestFromImageTask>("runDbSelfTestFromImage") {
+    group = "verification"
+    description = "Runs --db-selftest inside the packaged Compose distributable image"
+    dependsOn("createDistributable")
+    imageRootDir.set(layout.buildDirectory.dir("compose/binaries/main/app/drift-stream"))
+    windowsHost.set(
+        System.getProperty("os.name").lowercase().contains("win"),
     )
 }
 

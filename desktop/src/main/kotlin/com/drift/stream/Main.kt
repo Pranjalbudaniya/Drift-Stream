@@ -9,6 +9,7 @@ import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.drift.stream.data.bootstrap.DataBootstrap
+import com.drift.stream.data.bootstrap.runDbSelfTest
 import com.drift.stream.di.appModule
 import com.drift.stream.di.dataModule
 import com.drift.stream.di.dispatchersModule
@@ -21,8 +22,26 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import java.awt.Dimension
+import java.io.File
+import kotlin.system.exitProcess
 
-fun main() =
+private const val DB_SELFTEST_FLAG = "--db-selftest"
+
+fun main(args: Array<String>) {
+    val selfTestIndex = args.indexOf(DB_SELFTEST_FLAG)
+    if (selfTestIndex != -1) {
+        val dataDirArg = args.getOrNull(selfTestIndex + 1)
+        if (dataDirArg.isNullOrBlank()) {
+            System.err.println("Usage: drift-stream $DB_SELFTEST_FLAG <dataDir>")
+            exitProcess(1)
+        }
+        val ok = runDbSelfTest(File(dataDirArg))
+        if (!ok) {
+            exitProcess(1)
+        }
+        return
+    }
+
     application {
         remember {
             val koin =
@@ -56,3 +75,4 @@ fun main() =
             App()
         }
     }
+}

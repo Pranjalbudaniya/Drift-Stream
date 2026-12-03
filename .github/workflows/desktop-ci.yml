@@ -27,3 +27,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew checkAll
       - run: ./gradlew createDistributable
+      # make blocking after the first green Windows run (PC15)
+      - run: ./gradlew runDbSelfTestFromImage
+        continue-on-error: true

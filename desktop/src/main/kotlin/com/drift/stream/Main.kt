@@ -8,7 +8,9 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import com.drift.stream.data.bootstrap.DataBootstrap
 import com.drift.stream.di.appModule
+import com.drift.stream.di.dataModule
 import com.drift.stream.di.dispatchersModule
 import com.drift.stream.di.settingsModule
 import com.drift.stream.platform.WindowDefaults
@@ -23,9 +25,11 @@ import java.awt.Dimension
 fun main() =
     application {
         remember {
-            startKoin {
-                modules(dispatchersModule, appModule, settingsModule)
-            }
+            val koin =
+                startKoin {
+                    modules(dispatchersModule, appModule, settingsModule, dataModule)
+                }.koin
+            koin.get<DataBootstrap>().start()
         }
         val windowState =
             rememberWindowState(

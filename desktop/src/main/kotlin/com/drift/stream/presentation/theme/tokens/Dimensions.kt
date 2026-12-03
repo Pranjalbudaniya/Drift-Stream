@@ -5,12 +5,30 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+object TopBarSizeTokens {
+    const val CONTAINER_OVERHEAD_DP = 40f
+    const val BRAND_WITH_NAME_DP = 136f
+    const val LABELLED_ITEMS_DP = 610f
+    const val ICON_ITEMS_DP = 308f
+    const val SEARCH_MIN_DP = 160f
+    const val SEARCH_BUTTON_DP = 48f
+}
+
 @Immutable
 data class Dimensions(
     val sidebarWidth: Dp = 220.dp,
-    val iconRailCollapsedWidth: Dp = 72.dp,
-    val iconRailExpandedWidth: Dp = 220.dp,
+    val iconRailWidth: Dp = 72.dp,
+    val sidebarLogoSize: Dp = 36.dp,
+    val topBarLogoSize: Dp = 32.dp,
+    val iconRailLogoSize: Dp = 40.dp,
+    val iconRailItemHeight: Dp = 60.dp,
+    val iconRailPillWidth: Dp = 48.dp,
+    val iconRailPillHeight: Dp = 32.dp,
+    val iconRailLabelHeight: Dp = 18.dp,
+    val topBarIconItemWidth: Dp = 48.dp,
     val searchFieldWidth: Dp = 240.dp,
+    val topBarSearchMinWidth: Dp = TopBarSizeTokens.SEARCH_MIN_DP.dp,
+    val searchButtonSize: Dp = 44.dp,
     val navItemHeight: Dp = 44.dp,
     val navIconSize: Dp = 20.dp,
     val heroIconSize: Dp = 48.dp,

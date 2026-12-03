@@ -11,7 +11,7 @@ enum class NavPlacement {
 data class ShellSpec(
     val placement: NavPlacement,
     val labelsAlwaysVisible: Boolean,
-    val expandsOnHover: Boolean,
+    val labelBelowIconOnHover: Boolean,
     val destinations: List<Destination>,
 )
 
@@ -21,7 +21,7 @@ fun shellSpec(layout: NavLayout): ShellSpec =
             ShellSpec(
                 placement = NavPlacement.LEFT,
                 labelsAlwaysVisible = true,
-                expandsOnHover = false,
+                labelBelowIconOnHover = false,
                 destinations = Destination.entries,
             )
         }
@@ -30,7 +30,7 @@ fun shellSpec(layout: NavLayout): ShellSpec =
             ShellSpec(
                 placement = NavPlacement.TOP,
                 labelsAlwaysVisible = true,
-                expandsOnHover = false,
+                labelBelowIconOnHover = false,
                 destinations = Destination.entries,
             )
         }
@@ -39,7 +39,7 @@ fun shellSpec(layout: NavLayout): ShellSpec =
             ShellSpec(
                 placement = NavPlacement.LEFT_RAIL,
                 labelsAlwaysVisible = false,
-                expandsOnHover = true,
+                labelBelowIconOnHover = true,
                 destinations = Destination.entries,
             )
         }

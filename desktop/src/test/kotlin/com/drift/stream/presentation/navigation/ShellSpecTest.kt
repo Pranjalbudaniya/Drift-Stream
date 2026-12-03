@@ -34,16 +34,16 @@ class ShellSpecTest {
     }
 
     @Test
-    fun NL3_iconRail_hidesLabelsUntilHover_otherLayoutsDoNot() {
+    fun NL3_iconRail_showsLabelBelowIconOnHoverOnly_otherLayoutsAlwaysShowLabels() {
         val railSpec = shellSpec(NavLayout.ICON_RAIL)
         assertEquals(NavPlacement.LEFT_RAIL, railSpec.placement)
         assertFalse(railSpec.labelsAlwaysVisible)
-        assertTrue(railSpec.expandsOnHover)
+        assertTrue(railSpec.labelBelowIconOnHover)
 
         for (layout in listOf(NavLayout.SIDEBAR, NavLayout.TOP_BAR)) {
             val spec = shellSpec(layout)
             assertTrue(spec.labelsAlwaysVisible)
-            assertFalse(spec.expandsOnHover)
+            assertFalse(spec.labelBelowIconOnHover)
         }
     }
 }

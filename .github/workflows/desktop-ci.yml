@@ -25,7 +25,16 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew checkAll
+      - run: git config --show-origin --get-all core.autocrlf || echo "core.autocrlf is not set"
+      - run: ./gradlew checkAll --continue
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: desktop-ci-reports-${{ matrix.os }}
+          path: |
+            desktop/build/reports
+            desktop/build/test-results
+          retention-days: 7
       - run: ./gradlew createDistributable
       # make blocking after the first green Windows run (PC15)
       - run: ./gradlew runDbSelfTestFromImage

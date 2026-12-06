@@ -25,6 +25,8 @@ internal class FakeUseCaseAddonRepository(
 
     override fun observeEnabled(): Flow<List<Addon>> = addonsFlow.asStateFlow()
 
+    override fun observeActive(): Flow<List<Addon>> = addonsFlow.asStateFlow()
+
     override fun observeHiddenSharedCount(): Flow<Int> = MutableStateFlow(0).asStateFlow()
 
     override suspend fun get(transportUrl: String): Addon? =

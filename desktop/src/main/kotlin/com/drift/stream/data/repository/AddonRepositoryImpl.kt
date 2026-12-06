@@ -21,19 +21,22 @@ import com.drift.stream.domain.model.Outcome
 import com.drift.stream.domain.repository.ActiveProfileProvider
 import com.drift.stream.domain.repository.AddonQueryRepository
 import com.drift.stream.domain.repository.AddonRepository
+import com.drift.stream.domain.repository.ContentPrefsRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
-internal class AddonQueryDelegate(
+class AddonQueryDelegate(
     val database: DriftDatabase,
     val activeProfile: ActiveProfileProvider,
     val remoteDataSource: AddonRemoteDataSource,
     private val json: Json,
+    private val contentPrefsRepository: ContentPrefsRepository,
     val ioDispatcher: CoroutineDispatcher,
 ) : AddonQueryRepository {
     private val addonDao = database.addonDao()
@@ -73,6 +76,11 @@ internal class AddonQueryDelegate(
                 }
             }.flowOn(ioDispatcher)
 
+    override fun observeActive(): Flow<List<Addon>> =
+        combine(observeEnabled(), contentPrefsRepository.familyMode) { enabled, familyMode ->
+            if (familyMode) enabled.filterNot { it.isAdult } else enabled
+        }.distinctUntilChanged()
+
     override fun observeHiddenSharedCount(): Flow<Int> =
         activeProfile
             .scopedFlow { profileId -> addonDao.observeHiddenSharedCount(profileId) }
@@ -100,14 +108,10 @@ class AddonRepositoryImpl internal constructor(
 ) : AddonRepository,
     AddonQueryRepository by queryDelegate {
     constructor(
-        database: DriftDatabase,
-        activeProfile: ActiveProfileProvider,
-        remoteDataSource: AddonRemoteDataSource,
+        queryDelegate: AddonQueryDelegate,
         transactionRunner: TransactionRunner,
-        json: Json,
-        ioDispatcher: CoroutineDispatcher,
     ) : this(
-        queryDelegate = AddonQueryDelegate(database, activeProfile, remoteDataSource, json, ioDispatcher),
+        queryDelegate = queryDelegate,
         transactionRunner = transactionRunner,
         clock = { System.currentTimeMillis() },
     )

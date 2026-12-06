@@ -1,5 +1,7 @@
 package com.drift.stream.di
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import com.drift.stream.data.bootstrap.DataBootstrap
 import com.drift.stream.data.download.DownloadRepositoryImpl
 import com.drift.stream.data.local.db.DB_FILE_NAME
@@ -8,6 +10,8 @@ import com.drift.stream.data.local.db.DriftDatabase
 import com.drift.stream.data.local.db.RoomTransactionRunner
 import com.drift.stream.data.local.db.TransactionRunner
 import com.drift.stream.data.local.db.createDriftDatabase
+import com.drift.stream.data.local.prefs.APP_STATE_FILE_NAME
+import com.drift.stream.data.local.prefs.AppStateRepositoryImpl
 import com.drift.stream.data.profile.ActiveProfileHolder
 import com.drift.stream.data.profile.ProfileRepositoryImpl
 import com.drift.stream.data.repository.AddonRepositoryImpl
@@ -17,8 +21,11 @@ import com.drift.stream.data.repository.MetaCacheRepositoryImpl
 import com.drift.stream.data.repository.ProgressRepositoryImpl
 import com.drift.stream.data.repository.SearchHistoryRepositoryImpl
 import com.drift.stream.data.repository.WatchlistRepositoryImpl
+import com.drift.stream.data.settings.SETTINGS_SUBDIR
+import com.drift.stream.data.settings.createAppSettingsDataStore
 import com.drift.stream.domain.repository.ActiveProfileProvider
 import com.drift.stream.domain.repository.AddonRepository
+import com.drift.stream.domain.repository.AppStateRepository
 import com.drift.stream.domain.repository.DownloadRepository
 import com.drift.stream.domain.repository.HistoryRepository
 import com.drift.stream.domain.repository.LibraryRepository
@@ -27,6 +34,8 @@ import com.drift.stream.domain.repository.ProfileRepository
 import com.drift.stream.domain.repository.ProgressRepository
 import com.drift.stream.domain.repository.SearchHistoryRepository
 import com.drift.stream.domain.repository.WatchlistRepository
+import com.drift.stream.domain.usecase.EnsureDefaultAddons
+import com.drift.stream.domain.usecase.RefreshAllAddons
 import com.drift.stream.platform.ensureDataDir
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -37,6 +46,8 @@ import org.koin.dsl.module
 import org.koin.dsl.onClose
 
 private val DataBootstrapScope = named("dataBootstrapScope")
+private val AppStateScope = named("appStateScope")
+private val AppStateDataStore = named("appStateDataStore")
 
 val dataModule =
     module {
@@ -78,7 +89,14 @@ val dataModule =
             )
         }
         single<AddonRepository> {
-            AddonRepositoryImpl(get(), get(), get(), get(), get<CoroutineDispatcher>(IoDispatcher))
+            AddonRepositoryImpl(
+                database = get(),
+                activeProfile = get(),
+                remoteDataSource = get(),
+                transactionRunner = get(),
+                json = get(),
+                ioDispatcher = get<CoroutineDispatcher>(IoDispatcher),
+            )
         }
         single<LibraryRepository> {
             LibraryRepositoryImpl(get(), get(), get(), get<CoroutineDispatcher>(IoDispatcher))
@@ -101,6 +119,25 @@ val dataModule =
         single<MetaCacheRepository> {
             MetaCacheRepositoryImpl(get(), get<CoroutineDispatcher>(IoDispatcher))
         }
+        single<CoroutineScope>(AppStateScope) {
+            CoroutineScope(SupervisorJob() + get<CoroutineDispatcher>(IoDispatcher))
+        } onClose { scope ->
+            scope?.cancel()
+        }
+        single<DataStore<Preferences>>(AppStateDataStore) {
+            val appStateFile =
+                ensureDataDir()
+                    .resolve(SETTINGS_SUBDIR)
+                    .resolve(APP_STATE_FILE_NAME)
+                    .toFile()
+            createAppSettingsDataStore(
+                file = appStateFile,
+                scope = get(AppStateScope),
+            )
+        }
+        single<AppStateRepository> { AppStateRepositoryImpl(get(AppStateDataStore)) }
+        single { EnsureDefaultAddons(get(), get(), get()) }
+        single { RefreshAllAddons(get()) }
         single {
             DataBootstrap(
                 profileRepository = get(),

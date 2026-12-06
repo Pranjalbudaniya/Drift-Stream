@@ -18,3 +18,9 @@ object AddonReorder {
         return mutable
     }
 }
+
+fun reorder(
+    urls: List<String>,
+    url: String,
+    toPosition: Int,
+): List<String> = AddonReorder.reorder(urls, url, toPosition)

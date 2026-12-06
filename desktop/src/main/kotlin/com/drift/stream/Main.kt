@@ -10,15 +10,25 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.drift.stream.data.bootstrap.DataBootstrap
 import com.drift.stream.data.bootstrap.runDbSelfTest
+import com.drift.stream.di.DefaultDispatcher
 import com.drift.stream.di.appModule
 import com.drift.stream.di.dataModule
 import com.drift.stream.di.dispatchersModule
+import com.drift.stream.di.networkModule
 import com.drift.stream.di.settingsModule
+import com.drift.stream.domain.model.Outcome
+import com.drift.stream.domain.usecase.EnsureDefaultAddons
 import com.drift.stream.platform.WindowDefaults
 import com.drift.stream.presentation.theme.tokens.icons.DriftLogoTile
 import com.drift.stream.resources.Res
 import com.drift.stream.resources.app_name
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import org.koin.core.Koin
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import java.awt.Dimension
@@ -26,6 +36,7 @@ import java.io.File
 import kotlin.system.exitProcess
 
 private const val DB_SELFTEST_FLAG = "--db-selftest"
+private val StartupLogger = System.getLogger("com.drift.stream.Startup")
 
 fun main(args: Array<String>) {
     val selfTestIndex = args.indexOf(DB_SELFTEST_FLAG)
@@ -43,13 +54,14 @@ fun main(args: Array<String>) {
     }
 
     application {
-        remember {
-            val koin =
-                startKoin {
-                    modules(dispatchersModule, appModule, settingsModule, dataModule)
-                }.koin
-            koin.get<DataBootstrap>().start()
-        }
+        val startupScope =
+            remember {
+                val koin =
+                    startKoin {
+                        modules(dispatchersModule, appModule, settingsModule, dataModule, networkModule)
+                    }.koin
+                launchStartupBootstrapAndSeeding(koin)
+            }
         val windowState =
             rememberWindowState(
                 width = WindowDefaults.defaultWidth,
@@ -58,6 +70,7 @@ fun main(args: Array<String>) {
             )
         Window(
             onCloseRequest = {
+                startupScope.cancel()
                 stopKoin()
                 exitApplication()
             },
@@ -75,4 +88,19 @@ fun main(args: Array<String>) {
             App()
         }
     }
+}
+
+private fun launchStartupBootstrapAndSeeding(koin: Koin): CoroutineScope {
+    val scope = CoroutineScope(SupervisorJob() + koin.get<CoroutineDispatcher>(DefaultDispatcher))
+    scope.launch {
+        koin.get<DataBootstrap>().ensureInitialized()
+        val outcome = koin.get<EnsureDefaultAddons>()()
+        if (outcome is Outcome.Failure) {
+            StartupLogger.log(
+                System.Logger.Level.WARNING,
+                "Default addon seeding failed: ${outcome.error}",
+            )
+        }
+    }
+    return scope
 }

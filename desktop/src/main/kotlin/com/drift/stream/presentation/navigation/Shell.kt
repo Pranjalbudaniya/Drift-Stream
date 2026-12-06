@@ -35,6 +35,7 @@ fun Shell(
     navigator: Navigator,
     onSettingsEvent: (SettingsEvent) -> Unit,
     modifier: Modifier = Modifier,
+    addonsContent: @Composable () -> Unit = { PlaceholderScreen(destination = Destination.ADDONS) },
 ) {
     val stack by navigator.stack.collectAsState()
     val currentRoute = stack.last()
@@ -78,7 +79,7 @@ fun Shell(
                         onSearchFocusChange = { searchFocused = it },
                         onSearchFocusHandled = { pendingSearchFocus = false },
                     ) {
-                        ShellDestinationContent(currentDestination, settings, onSettingsEvent)
+                        ShellDestinationContent(currentDestination, settings, onSettingsEvent, addonsContent)
                     }
                 }
 
@@ -99,7 +100,7 @@ fun Shell(
                         },
                         onSearchFocusHandled = { pendingSearchFocus = false },
                     ) {
-                        ShellDestinationContent(currentDestination, settings, onSettingsEvent)
+                        ShellDestinationContent(currentDestination, settings, onSettingsEvent, addonsContent)
                     }
                 }
 
@@ -111,7 +112,7 @@ fun Shell(
                         onSearchFocusChange = { searchFocused = it },
                         onSearchFocusHandled = { pendingSearchFocus = false },
                     ) {
-                        ShellDestinationContent(currentDestination, settings, onSettingsEvent)
+                        ShellDestinationContent(currentDestination, settings, onSettingsEvent, addonsContent)
                     }
                 }
             }
@@ -124,15 +125,17 @@ private fun ShellDestinationContent(
     destination: Destination,
     settings: AppSettings,
     onSettingsEvent: (SettingsEvent) -> Unit,
+    addonsContent: @Composable () -> Unit,
 ) {
     when (destination) {
         Destination.SETTINGS -> SettingsScreen(settings = settings, onEvent = onSettingsEvent)
+
+        Destination.ADDONS -> addonsContent()
 
         Destination.HOME,
         Destination.DISCOVER,
         Destination.LIBRARY,
         Destination.DOWNLOADS,
-        Destination.ADDONS,
         -> PlaceholderScreen(destination = destination)
     }
 }

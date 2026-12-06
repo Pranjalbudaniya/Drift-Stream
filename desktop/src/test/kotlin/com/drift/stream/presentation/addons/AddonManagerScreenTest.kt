@@ -10,11 +10,14 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollToNode
@@ -28,8 +31,13 @@ import com.drift.stream.domain.model.AddonSource
 import com.drift.stream.domain.model.CatalogSpec
 import com.drift.stream.domain.model.ManifestHints
 import com.drift.stream.domain.model.ResourceSpec
+import com.drift.stream.domain.settings.AppSettings
 import com.drift.stream.platform.ClipboardWriter
 import com.drift.stream.platform.UrlOpener
+import com.drift.stream.presentation.navigation.Destination
+import com.drift.stream.presentation.navigation.Navigator
+import com.drift.stream.presentation.navigation.Route
+import com.drift.stream.presentation.navigation.Shell
 import com.drift.stream.presentation.theme.DriftTheme
 import kotlinx.coroutines.flow.emptyFlow
 import org.junit.Test
@@ -265,40 +273,70 @@ class AddonManagerScreenTest {
         }
 
     @Test
-    fun AM6_typingInFilterField_emitsSearchQueryChanged() =
+    fun AM6_typingInFilterField_emitsSearchQueryChanged_andSlashDoesNotFocusGlobalSearch() =
         runComposeUiTest {
             val events = mutableListOf<AddonManagerEvent>()
+            val navigator = Navigator(start = Route.TopLevel(Destination.ADDONS))
             setContent {
                 DriftTheme {
-                    AddonManagerScreen(
-                        uiState = AddonManagerUiState(),
-                        onEvent = events::add,
-                        effects = emptyFlow(),
-                        urlOpener = noopUrlOpener,
-                        clipboard = noopClipboard,
+                    Shell(
+                        settings = AppSettings(),
+                        navigator = navigator,
+                        onSettingsEvent = {},
+                        addonsContent = { onTextInputFocusChange ->
+                            AddonManagerScreen(
+                                uiState = AddonManagerUiState(),
+                                onEvent = events::add,
+                                effects = emptyFlow(),
+                                urlOpener = noopUrlOpener,
+                                clipboard = noopClipboard,
+                                onTextInputFocusChange = onTextInputFocusChange,
+                            )
+                        },
                     )
                 }
             }
 
             onNodeWithText("Filter add-ons").performTextInput("cine")
+            waitForIdle()
             assertEquals(listOf<AddonManagerEvent>(AddonManagerEvent.SearchQueryChanged("cine")), events)
+
+            onNodeWithText("Filter add-ons").performKeyInput { pressKey(Key.Slash) }
+            waitForIdle()
+            onNodeWithText("Search").assertIsNotFocused()
         }
 
     @Test
-    fun AM7_enterInUrlField_emitsCheck() =
+    fun AM7_enterInUrlField_emitsCheck_andSlashDoesNotFocusGlobalSearch() =
         runComposeUiTest {
             val events = mutableListOf<AddonManagerEvent>()
+            val navigator = Navigator(start = Route.TopLevel(Destination.ADDONS))
             setContent {
                 DriftTheme {
-                    AddonManagerScreen(
-                        uiState = AddonManagerUiState(addSheetState = AddSheetState.Input(url = "https://example.com")),
-                        onEvent = events::add,
-                        effects = emptyFlow(),
-                        urlOpener = noopUrlOpener,
-                        clipboard = noopClipboard,
+                    Shell(
+                        settings = AppSettings(),
+                        navigator = navigator,
+                        onSettingsEvent = {},
+                        addonsContent = { onTextInputFocusChange ->
+                            AddonManagerScreen(
+                                uiState =
+                                    AddonManagerUiState(
+                                        addSheetState = AddSheetState.Input(url = "https://example.com"),
+                                    ),
+                                onEvent = events::add,
+                                effects = emptyFlow(),
+                                urlOpener = noopUrlOpener,
+                                clipboard = noopClipboard,
+                                onTextInputFocusChange = onTextInputFocusChange,
+                            )
+                        },
                     )
                 }
             }
+
+            onAllNodes(isRoot())[0].performKeyInput { pressKey(Key.Slash) }
+            waitForIdle()
+            onNodeWithText("Search").assertIsNotFocused()
 
             onNodeWithText("Addon URL").performKeyInput { pressKey(Key.Enter) }
             assertTrue(AddonManagerEvent.Check in events)

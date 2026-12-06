@@ -44,11 +44,12 @@ fun App(
                     settings = state.settings,
                     navigator = navigator,
                     onSettingsEvent = settingsViewModel::onEvent,
-                    addonsContent = {
+                    addonsContent = { onTextInputFocusChange ->
                         AddonManagerRoute(
                             viewModel = addonManagerViewModel,
                             urlOpener = urlOpener,
                             clipboard = clipboardWriter,
+                            onTextInputFocusChange = onTextInputFocusChange,
                         )
                     },
                 )

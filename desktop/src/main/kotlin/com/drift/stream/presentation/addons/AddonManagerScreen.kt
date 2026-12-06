@@ -25,15 +25,19 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -96,6 +100,7 @@ fun AddonManagerRoute(
     viewModel: AddonManagerViewModel = koinViewModel(),
     urlOpener: UrlOpener = koinInject(),
     clipboard: ClipboardWriter = koinInject(),
+    onTextInputFocusChange: (Boolean) -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsState()
     AddonManagerScreen(
@@ -105,6 +110,7 @@ fun AddonManagerRoute(
         urlOpener = urlOpener,
         clipboard = clipboard,
         modifier = modifier,
+        onTextInputFocusChange = onTextInputFocusChange,
     )
 }
 
@@ -116,10 +122,20 @@ fun AddonManagerScreen(
     urlOpener: UrlOpener,
     clipboard: ClipboardWriter,
     modifier: Modifier = Modifier,
+    onTextInputFocusChange: (Boolean) -> Unit = {},
 ) {
     val spacing = DriftTheme.spacing
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    var filterFocused by remember { mutableStateOf(false) }
+    val hasOpenDialog = uiState.addSheetState !is AddSheetState.Closed || uiState.removeTarget != null
+
+    LaunchedEffect(filterFocused, hasOpenDialog) {
+        onTextInputFocusChange(filterFocused || hasOpenDialog)
+    }
+    DisposableEffect(Unit) {
+        onDispose { onTextInputFocusChange(false) }
+    }
 
     LaunchedEffect(effects) {
         effects.collect { effect ->
@@ -139,7 +155,11 @@ fun AddonManagerScreen(
         ) {
             AddonManagerHeaderRow(uiState = uiState, onEvent = onEvent)
 
-            AddonFilterAndChipsBar(uiState = uiState, onEvent = onEvent)
+            AddonFilterAndChipsBar(
+                uiState = uiState,
+                onEvent = onEvent,
+                onFilterFocusChange = { filterFocused = it },
+            )
 
             if (!uiState.capabilities.hasStreams && uiState.addons.isNotEmpty()) {
                 WarningBanner(message = stringResource(Res.string.addon_banner_no_stream))
@@ -246,6 +266,7 @@ private fun AddonManagerHeaderRow(
 private fun AddonFilterAndChipsBar(
     uiState: AddonManagerUiState,
     onEvent: (AddonManagerEvent) -> Unit,
+    onFilterFocusChange: (Boolean) -> Unit,
 ) {
     val spacing = DriftTheme.spacing
     val totalCount =
@@ -267,7 +288,10 @@ private fun AddonFilterAndChipsBar(
         OutlinedTextField(
             value = uiState.searchQuery,
             onValueChange = { onEvent(AddonManagerEvent.SearchQueryChanged(it)) },
-            modifier = Modifier.fillMaxWidth(),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { onFilterFocusChange(it.isFocused) },
             placeholder = { Text(stringResource(Res.string.addon_search_placeholder)) },
             leadingIcon = {
                 Icon(imageVector = NavIcons.Search, contentDescription = null)

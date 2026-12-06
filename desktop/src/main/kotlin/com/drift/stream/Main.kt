@@ -94,17 +94,12 @@ private fun launchStartupBootstrapAndSeeding(koin: Koin): CoroutineScope {
     val scope = CoroutineScope(SupervisorJob() + koin.get<CoroutineDispatcher>(DefaultDispatcher))
     scope.launch {
         koin.get<DataBootstrap>().ensureInitialized()
-        when (val outcome = koin.get<EnsureDefaultAddons>()()) {
-            is Outcome.Failure -> {
-                StartupLogger.log(
-                    System.Logger.Level.WARNING,
-                    "Default addon seeding failed: ${outcome.error}",
-                )
-            }
-
-            is Outcome.Success -> {
-                Unit
-            }
+        val outcome = koin.get<EnsureDefaultAddons>()()
+        if (outcome is Outcome.Failure) {
+            StartupLogger.log(
+                System.Logger.Level.WARNING,
+                "Default addon seeding failed: ${outcome.error}",
+            )
         }
     }
     return scope

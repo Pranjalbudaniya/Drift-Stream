@@ -1,5 +1,15 @@
 package com.drift.stream.data.local.db
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
 import java.io.File
 import kotlin.test.assertEquals
@@ -74,61 +84,56 @@ class SchemaParityTest {
     }
 
     private fun parseRoomSchema(jsonText: String): ParsedSchema {
-        val root = parseJson(jsonText).asObj()
-        val db = root.entries.getValue("database").asObj()
-        val version = db.entries.getValue("version").asInt()
+        val root = Json.parseToJsonElement(jsonText).jsonObject
+        val db = root.getValue("database").jsonObject
+        val version = db.getValue("version").jsonPrimitive.int
         val tables =
-            db.entries
+            db
                 .getValue("entities")
-                .asArr()
-                .items
-                .associate { parseTable(it.asObj()) }
+                .jsonArray
+                .associate { parseTable(it.jsonObject) }
         return ParsedSchema(version = version, tables = tables)
     }
 
-    private fun parseTable(entityObj: JsonVal.Obj): Pair<String, TableSpec> {
-        val tableName = entityObj.entries.getValue("tableName").asStr()
+    private fun parseTable(entityObj: JsonObject): Pair<String, TableSpec> {
+        val tableName = entityObj.getValue("tableName").jsonPrimitive.content
         val columns =
-            entityObj.entries
+            entityObj
                 .getValue("fields")
-                .asArr()
-                .items
-                .associate { fieldVal ->
-                    val field = fieldVal.asObj().entries
-                    val colName = field.getValue("columnName").asStr()
-                    val affinity = field.getValue("affinity").asStr()
-                    val notNull = (field["notNull"] as? JsonVal.Prim)?.let { it.raw.toBooleanStrict() } ?: false
-                    val defaultVal = (field["defaultValue"] as? JsonVal.Str)?.value
+                .jsonArray
+                .associate { fieldElem ->
+                    val field = fieldElem.jsonObject
+                    val colName = field.getValue("columnName").jsonPrimitive.content
+                    val affinity = field.getValue("affinity").jsonPrimitive.content
+                    val notNull = field["notNull"]?.jsonPrimitive?.booleanOrNull ?: false
+                    val defaultVal =
+                        (field["defaultValue"] as? JsonPrimitive)
+                            ?.takeIf { it !is JsonNull && it.isString }
+                            ?.content
                     colName to ColumnSpec(affinity = affinity, notNull = notNull, defaultValue = defaultVal)
                 }
-        val pkObj =
-            entityObj.entries
-                .getValue("primaryKey")
-                .asObj()
-                .entries
+        val pkObj = entityObj.getValue("primaryKey").jsonObject
         val pk =
             PrimaryKeySpec(
-                autoGenerate = pkObj.getValue("autoGenerate").asBool(),
+                autoGenerate = pkObj.getValue("autoGenerate").jsonPrimitive.boolean,
                 columnNames =
                     pkObj
                         .getValue("columnNames")
-                        .asArr()
-                        .items
-                        .map { it.asStr() },
+                        .jsonArray
+                        .map { it.jsonPrimitive.content },
             )
         val indices =
-            (entityObj.entries["indices"] as? JsonVal.Arr)
-                ?.items
-                ?.map { idxVal ->
-                    val idxObj = idxVal.asObj().entries
+            entityObj["indices"]
+                ?.jsonArray
+                ?.map { idxElem ->
+                    val idxObj = idxElem.jsonObject
                     IndexSpec(
                         columnNames =
                             idxObj
                                 .getValue("columnNames")
-                                .asArr()
-                                .items
-                                .map { it.asStr() },
-                        unique = idxObj.getValue("unique").asBool(),
+                                .jsonArray
+                                .map { it.jsonPrimitive.content },
+                        unique = idxObj.getValue("unique").jsonPrimitive.boolean,
                     )
                 }?.toSet()
                 .orEmpty()

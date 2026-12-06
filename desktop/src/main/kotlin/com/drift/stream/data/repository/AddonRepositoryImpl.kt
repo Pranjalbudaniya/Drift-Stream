@@ -9,7 +9,9 @@ import com.drift.stream.data.local.db.entity.ProfileAddonPrefEntity
 import com.drift.stream.data.profile.requireId
 import com.drift.stream.data.profile.scopedFlow
 import com.drift.stream.domain.model.Addon
+import com.drift.stream.domain.model.AddonManifest
 import com.drift.stream.domain.model.AddonOwner
+import com.drift.stream.domain.model.ManifestHints
 import com.drift.stream.domain.repository.ActiveProfileProvider
 import com.drift.stream.domain.repository.AddonRepository
 import kotlinx.coroutines.CoroutineDispatcher
@@ -79,10 +81,10 @@ class AddonRepositoryImpl(
                 addonDao.upsert(
                     AddonEntity(
                         transportUrl = addon.transportUrl,
-                        id = addon.id,
-                        name = addon.name,
-                        version = addon.version,
-                        manifestJson = addon.manifestJson,
+                        id = addon.manifest.id,
+                        name = addon.manifest.name,
+                        version = addon.manifest.version,
+                        manifestJson = "{}",
                         enabled = addon.enabled,
                         position = position,
                         source = addon.source,
@@ -179,10 +181,26 @@ private fun AddonEntity.toDomain(
 ): Addon =
     Addon(
         transportUrl = transportUrl,
-        id = id,
-        name = name,
-        version = version,
-        manifestJson = manifestJson,
+        manifest =
+            AddonManifest(
+                id = id,
+                version = version,
+                name = name,
+                description = "",
+                logo = null,
+                background = null,
+                types = emptyList(),
+                idPrefixes = null,
+                resources = emptyList(),
+                catalogs = emptyList(),
+                behaviorHints =
+                    ManifestHints(
+                        adult = false,
+                        p2p = false,
+                        configurable = false,
+                        configurationRequired = false,
+                    ),
+            ),
         enabled = overrideEnabled ?: enabled,
         position = position,
         source = source,

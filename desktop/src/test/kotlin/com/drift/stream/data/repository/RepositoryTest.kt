@@ -9,6 +9,7 @@ import com.drift.stream.data.local.db.entity.ProfileEntity
 import com.drift.stream.data.profile.ActiveProfileHolder
 import com.drift.stream.data.profile.ProfileRepositoryImpl
 import com.drift.stream.domain.model.Addon
+import com.drift.stream.domain.model.AddonManifest
 import com.drift.stream.domain.model.AddonSource
 import com.drift.stream.domain.model.DownloadItem
 import com.drift.stream.domain.model.DownloadKind
@@ -17,6 +18,7 @@ import com.drift.stream.domain.model.DownloadState
 import com.drift.stream.domain.model.EpisodeRef
 import com.drift.stream.domain.model.LibraryMetaSnapshot
 import com.drift.stream.domain.model.ListStatus
+import com.drift.stream.domain.model.ManifestHints
 import com.drift.stream.domain.model.MetaCacheEntry
 import com.drift.stream.domain.model.WatchProgress
 import kotlinx.coroutines.CoroutineDispatcher
@@ -254,10 +256,26 @@ private fun sampleAddon(
 ): Addon =
     Addon(
         transportUrl = url,
-        id = name.lowercase(),
-        name = name,
-        version = "1.0.0",
-        manifestJson = "{}",
+        manifest =
+            AddonManifest(
+                id = name.lowercase(),
+                version = "1.0.0",
+                name = name,
+                description = "",
+                logo = null,
+                background = null,
+                types = emptyList(),
+                idPrefixes = null,
+                resources = emptyList(),
+                catalogs = emptyList(),
+                behaviorHints =
+                    ManifestHints(
+                        adult = false,
+                        p2p = false,
+                        configurable = false,
+                        configurationRequired = false,
+                    ),
+            ),
         enabled = true,
         position = 0,
         source = AddonSource.LOCAL,

@@ -78,7 +78,14 @@ val dataModule =
             )
         }
         single<AddonRepository> {
-            AddonRepositoryImpl(get(), get(), get(), get(), get<CoroutineDispatcher>(IoDispatcher))
+            AddonRepositoryImpl(
+                database = get(),
+                activeProfile = get(),
+                remoteDataSource = get(),
+                transactionRunner = get(),
+                json = get(),
+                ioDispatcher = get<CoroutineDispatcher>(IoDispatcher),
+            )
         }
         single<LibraryRepository> {
             LibraryRepositoryImpl(get(), get(), get(), get<CoroutineDispatcher>(IoDispatcher))

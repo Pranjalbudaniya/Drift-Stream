@@ -8,9 +8,8 @@ import com.drift.stream.data.local.db.createDriftDatabase
 import com.drift.stream.data.local.db.entity.ProfileEntity
 import com.drift.stream.data.profile.ActiveProfileHolder
 import com.drift.stream.data.profile.ProfileRepositoryImpl
-import com.drift.stream.domain.model.Addon
-import com.drift.stream.domain.model.AddonManifest
-import com.drift.stream.domain.model.AddonSource
+import com.drift.stream.data.remote.addon.AddonApi
+import com.drift.stream.data.remote.addon.AddonRemoteDataSource
 import com.drift.stream.domain.model.DownloadItem
 import com.drift.stream.domain.model.DownloadKind
 import com.drift.stream.domain.model.DownloadSource
@@ -18,13 +17,19 @@ import com.drift.stream.domain.model.DownloadState
 import com.drift.stream.domain.model.EpisodeRef
 import com.drift.stream.domain.model.LibraryMetaSnapshot
 import com.drift.stream.domain.model.ListStatus
-import com.drift.stream.domain.model.ManifestHints
 import com.drift.stream.domain.model.MetaCacheEntry
+import com.drift.stream.domain.model.Outcome
 import com.drift.stream.domain.model.WatchProgress
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -83,12 +88,12 @@ class RepositoryTest {
                 env.activeProfile.setActive(1L)
                 env.library.setStatus(LibraryMetaSnapshot("tt100", "movie", "Owner Movie"), ListStatus.PLAN_TO_WATCH)
                 env.progress.upsert(inProgress("tt100", "Owner Episode", positionMs = 15_000L, updatedAt = 100L))
-                env.addons.upsert(sampleAddon("https://addon-one.example", "Addon One"))
+                assertTrue(env.addons.install("https://addon-one.example") is Outcome.Success)
 
                 env.activeProfile.setActive(guestId)
                 env.library.setStatus(LibraryMetaSnapshot("tt200", "series", "Guest Series"), ListStatus.COMPLETED)
                 env.progress.upsert(inProgress("tt200", "Guest Ep", positionMs = 25_000L, updatedAt = 200L))
-                env.addons.upsert(sampleAddon("https://addon-two.example", "Addon Two"))
+                assertTrue(env.addons.install("https://addon-two.example") is Outcome.Success)
 
                 assertEquals(mapOf("tt200" to ListStatus.COMPLETED), env.library.observeListStatuses().first())
                 assertEquals(
@@ -99,7 +104,7 @@ class RepositoryTest {
                         .map { it.metaId },
                 )
                 assertEquals(
-                    listOf("https://addon-two.example"),
+                    listOf("https://addon-two.example/"),
                     env.addons
                         .observeAll()
                         .first()
@@ -116,7 +121,7 @@ class RepositoryTest {
                         .map { it.metaId },
                 )
                 assertEquals(
-                    listOf("https://addon-one.example"),
+                    listOf("https://addon-one.example/"),
                     env.addons
                         .observeAll()
                         .first()
@@ -203,13 +208,21 @@ private class TestEnv(
     clock: () -> Long,
 ) {
     private val tx = RoomTransactionRunner(db)
+    private val json =
+        Json {
+            ignoreUnknownKeys = true
+            isLenient = true
+            coerceInputValues = true
+            explicitNulls = false
+        }
+    private val remoteDataSource = AddonRemoteDataSource(StubManifestApi(), json, dispatcher)
     val activeProfile = ActiveProfileHolder(db.profileDao(), dispatcher)
     val profiles = ProfileRepositoryImpl(db, tx, dispatcher, activeProfile, clock)
     val library = LibraryRepositoryImpl(db.libraryDao(), tx, activeProfile, dispatcher, clock)
     val progress = ProgressRepositoryImpl(db.progressDao(), tx, activeProfile, dispatcher)
     val history = HistoryRepositoryImpl(db.progressDao(), activeProfile, dispatcher)
     val searchHistory = SearchHistoryRepositoryImpl(db.searchHistoryDao(), activeProfile, dispatcher, clock)
-    val addons = AddonRepositoryImpl(db.addonDao(), db.profileAddonPrefsDao(), tx, activeProfile, dispatcher)
+    val addons = AddonRepositoryImpl(db, activeProfile, remoteDataSource, tx, json, dispatcher)
     val downloads = DownloadRepositoryImpl(db.downloadDao(), activeProfile, dispatcher)
     val metaCache = MetaCacheRepositoryImpl(db.metaCacheDao(), dispatcher)
 
@@ -250,37 +263,16 @@ private fun inProgress(
         updatedAt = updatedAt,
     )
 
-private fun sampleAddon(
-    url: String,
-    name: String,
-): Addon =
-    Addon(
-        transportUrl = url,
-        manifest =
-            AddonManifest(
-                id = name.lowercase(),
-                version = "1.0.0",
-                name = name,
-                description = "",
-                logo = null,
-                background = null,
-                types = emptyList(),
-                idPrefixes = null,
-                resources = emptyList(),
-                catalogs = emptyList(),
-                behaviorHints =
-                    ManifestHints(
-                        adult = false,
-                        p2p = false,
-                        configurable = false,
-                        configurationRequired = false,
-                    ),
-            ),
-        enabled = true,
-        position = 0,
-        source = AddonSource.LOCAL,
-        installedAt = 100L,
-    )
+private class StubManifestApi : AddonApi {
+    override suspend fun get(url: String): JsonElement =
+        buildJsonObject {
+            put("id", "org.stub.${url.hashCode()}")
+            put("name", "Stub Addon")
+            put("version", "1.0.0")
+            putJsonArray("resources") { add(JsonPrimitive("catalog")) }
+            putJsonArray("types") { add(JsonPrimitive("movie")) }
+        }
+}
 
 private fun sampleDownload(
     id: String,

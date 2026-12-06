@@ -14,6 +14,8 @@ import com.drift.stream.data.local.db.dao.ProfileDao
 import com.drift.stream.data.local.db.dao.ProgressDao
 import com.drift.stream.data.local.db.dao.SearchHistoryDao
 import com.drift.stream.data.profile.ActiveProfileHolder
+import com.drift.stream.data.remote.addon.AddonApi
+import com.drift.stream.data.remote.addon.AddonRemoteDataSource
 import com.drift.stream.domain.repository.ActiveProfileProvider
 import com.drift.stream.domain.repository.AddonRepository
 import com.drift.stream.domain.repository.DownloadRepository
@@ -26,6 +28,8 @@ import com.drift.stream.domain.repository.SearchHistoryRepository
 import com.drift.stream.domain.repository.WatchlistRepository
 import com.drift.stream.platform.DATA_DIR_OVERRIDE_PROPERTY
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -33,6 +37,7 @@ import org.junit.rules.TemporaryFolder
 import org.koin.core.Koin
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
+import retrofit2.Retrofit
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
@@ -64,10 +69,11 @@ class DataModuleTest {
 
             val koin =
                 startKoin {
-                    modules(dispatchersModule, appModule, settingsModule, dataModule)
+                    modules(dispatchersModule, appModule, settingsModule, dataModule, networkModule)
                 }.koin
 
             resolveAllDataDefinitions(koin)
+            resolveAllNetworkDefinitions(koin)
 
             val bootstrap = koin.get<DataBootstrap>()
             bootstrap.ensureInitialized()
@@ -99,5 +105,13 @@ class DataModuleTest {
         assertNotNull(koin.get<SearchHistoryRepository>())
         assertNotNull(koin.get<DownloadRepository>())
         assertNotNull(koin.get<MetaCacheRepository>())
+    }
+
+    private fun resolveAllNetworkDefinitions(koin: Koin) {
+        assertNotNull(koin.get<Json>())
+        assertNotNull(koin.get<OkHttpClient>())
+        assertNotNull(koin.get<Retrofit>())
+        assertNotNull(koin.get<AddonApi>())
+        assertNotNull(koin.get<AddonRemoteDataSource>())
     }
 }

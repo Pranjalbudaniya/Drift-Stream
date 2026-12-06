@@ -18,6 +18,7 @@ import com.drift.stream.data.remote.addon.AddonApi
 import com.drift.stream.data.remote.addon.AddonRemoteDataSource
 import com.drift.stream.domain.repository.ActiveProfileProvider
 import com.drift.stream.domain.repository.AddonRepository
+import com.drift.stream.domain.repository.AppStateRepository
 import com.drift.stream.domain.repository.DownloadRepository
 import com.drift.stream.domain.repository.HistoryRepository
 import com.drift.stream.domain.repository.LibraryRepository
@@ -26,6 +27,8 @@ import com.drift.stream.domain.repository.ProfileRepository
 import com.drift.stream.domain.repository.ProgressRepository
 import com.drift.stream.domain.repository.SearchHistoryRepository
 import com.drift.stream.domain.repository.WatchlistRepository
+import com.drift.stream.domain.usecase.EnsureDefaultAddons
+import com.drift.stream.domain.usecase.RefreshAllAddons
 import com.drift.stream.platform.DATA_DIR_OVERRIDE_PROPERTY
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -105,6 +108,9 @@ class DataModuleTest {
         assertNotNull(koin.get<SearchHistoryRepository>())
         assertNotNull(koin.get<DownloadRepository>())
         assertNotNull(koin.get<MetaCacheRepository>())
+        assertNotNull(koin.get<AppStateRepository>())
+        assertNotNull(koin.get<EnsureDefaultAddons>())
+        assertNotNull(koin.get<RefreshAllAddons>())
     }
 
     private fun resolveAllNetworkDefinitions(koin: Koin) {

@@ -18,6 +18,10 @@ internal class FakeUseCaseAddonRepository(
     val addonsFlow = MutableStateFlow(initialAddons)
     val installedUrls = mutableListOf<String>()
     val refreshedUrls = mutableListOf<String>()
+    val removedUrls = mutableListOf<String>()
+    val enabledCalls = mutableListOf<Pair<String, Boolean>>()
+    val moveCalls = mutableListOf<Pair<String, Int>>()
+    var onFetchManifest: suspend (String) -> Outcome<AddonManifest> = { Outcome.Failure(AppError.NotFound) }
     var onInstall: suspend (String) -> Outcome<Addon> = { Outcome.Failure(AppError.NotFound) }
     var onRefresh: suspend (String) -> Outcome<Addon> = { Outcome.Failure(AppError.NotFound) }
 
@@ -35,8 +39,7 @@ internal class FakeUseCaseAddonRepository(
                 transportUrl
         }
 
-    override suspend fun fetchManifest(transportUrl: String): Outcome<AddonManifest> =
-        Outcome.Failure(AppError.NotFound)
+    override suspend fun fetchManifest(transportUrl: String): Outcome<AddonManifest> = onFetchManifest(transportUrl)
 
     override suspend fun install(transportUrl: String): Outcome<Addon> {
         installedUrls.add(transportUrl)
@@ -48,17 +51,23 @@ internal class FakeUseCaseAddonRepository(
         return onRefresh(transportUrl)
     }
 
-    override suspend fun remove(transportUrl: String) = Unit
+    override suspend fun remove(transportUrl: String) {
+        removedUrls.add(transportUrl)
+    }
 
     override suspend fun setEnabled(
         transportUrl: String,
         enabled: Boolean,
-    ) = Unit
+    ) {
+        enabledCalls.add(transportUrl to enabled)
+    }
 
     override suspend fun move(
         transportUrl: String,
         toPosition: Int,
-    ) = Unit
+    ) {
+        moveCalls.add(transportUrl to toPosition)
+    }
 
     override suspend fun setShared(
         transportUrl: String,

@@ -10,6 +10,8 @@ interface AddonQueryRepository {
 
     fun observeEnabled(): Flow<List<Addon>>
 
+    fun observeActive(): Flow<List<Addon>>
+
     fun observeHiddenSharedCount(): Flow<Int>
 
     suspend fun get(transportUrl: String): Addon?

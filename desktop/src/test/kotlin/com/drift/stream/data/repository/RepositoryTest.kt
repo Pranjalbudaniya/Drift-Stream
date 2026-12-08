@@ -20,6 +20,7 @@ import com.drift.stream.domain.model.ListStatus
 import com.drift.stream.domain.model.MetaCacheEntry
 import com.drift.stream.domain.model.Outcome
 import com.drift.stream.domain.model.WatchProgress
+import com.drift.stream.testutil.FakeContentPrefsRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -222,7 +223,12 @@ private class TestEnv(
     val progress = ProgressRepositoryImpl(db.progressDao(), tx, activeProfile, dispatcher)
     val history = HistoryRepositoryImpl(db.progressDao(), activeProfile, dispatcher)
     val searchHistory = SearchHistoryRepositoryImpl(db.searchHistoryDao(), activeProfile, dispatcher, clock)
-    val addons = AddonRepositoryImpl(db, activeProfile, remoteDataSource, tx, json, dispatcher)
+    private val contentPrefs = FakeContentPrefsRepository()
+    val addons =
+        AddonRepositoryImpl(
+            queryDelegate = AddonQueryDelegate(db, activeProfile, remoteDataSource, json, contentPrefs, dispatcher),
+            transactionRunner = tx,
+        )
     val downloads = DownloadRepositoryImpl(db.downloadDao(), activeProfile, dispatcher)
     val metaCache = MetaCacheRepositoryImpl(db.metaCacheDao(), dispatcher)
 

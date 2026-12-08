@@ -14,6 +14,7 @@ import com.drift.stream.domain.model.AddonOwner
 import com.drift.stream.domain.model.AddonSource
 import com.drift.stream.domain.model.AppError
 import com.drift.stream.domain.model.Outcome
+import com.drift.stream.testutil.FakeContentPrefsRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -550,6 +551,52 @@ class AddonRepositoryImplTest {
         }
 
     @Test
+    fun observeActive_excludesAdultAddonsOnlyWhenFamilyModeIsOn_andReactsLiveToFlag() =
+        withRepoEnv { env ->
+            env.stubManifest("https://normal.com/manifest.json", manifestJson("normal", "Normal Addon", adult = false))
+            env.stubManifest("https://adult.com/manifest.json", manifestJson("adult", "Adult Addon", adult = true))
+            env.repo.install("https://normal.com")
+            env.repo.install("https://adult.com")
+
+            env.contentPrefs.familyModeFlow.value = true
+            val activeWhenOn = env.repo.observeActive().first()
+            assertEquals(1, activeWhenOn.size)
+            assertEquals("normal", activeWhenOn[0].manifest.id)
+
+            env.contentPrefs.familyModeFlow.value = false
+            val activeWhenOff = env.repo.observeActive().first()
+            assertEquals(2, activeWhenOff.size)
+
+            env.contentPrefs.familyModeFlow.value = true
+            val activeWhenOnAgain = env.repo.observeActive().first()
+            assertEquals(1, activeWhenOnAgain.size)
+        }
+
+    @Test
+    fun AD5_observeActive_appliesFamilyModePerProfile() =
+        withRepoEnv { env ->
+            env.stubManifest("https://normal.com/manifest.json", manifestJson("org.normal", "Normal"))
+            env.stubManifest("https://adult.com/manifest.json", manifestJson("org.adult", "Adult", adult = true))
+
+            env.repo.install("https://normal.com")
+            env.repo.install("https://adult.com")
+
+            env.contentPrefs.setFamilyMode(false)
+            assertEquals(
+                2,
+                env.repo
+                    .observeActive()
+                    .first()
+                    .size,
+            )
+
+            env.contentPrefs.setFamilyMode(true)
+            val filtered = env.repo.observeActive().first()
+            assertEquals(1, filtered.size)
+            assertEquals("https://normal.com/", filtered[0].transportUrl)
+        }
+
+    @Test
     fun setShared_unknownUrlGivesNotFound() =
         withRepoEnv { env ->
             assertEquals(Outcome.Failure(AppError.NotFound), env.repo.setShared("https://missing.com", true))
@@ -594,6 +641,7 @@ private class RepoTestEnv(
         }
     private val tx = RoomTransactionRunner(db)
     val api = RepoFakeAddonApi()
+    val contentPrefs = FakeContentPrefsRepository()
     val activeProfile = ActiveProfileHolder(db.profileDao(), dispatcher)
     private val profiles = ProfileRepositoryImpl(db, tx, dispatcher, activeProfile) { currentTime }
     private val remoteDataSource = AddonRemoteDataSource(api, json, dispatcher)
@@ -603,7 +651,7 @@ private class RepoTestEnv(
 
     val repo =
         AddonRepositoryImpl(
-            queryDelegate = AddonQueryDelegate(db, activeProfile, remoteDataSource, json, dispatcher),
+            queryDelegate = AddonQueryDelegate(db, activeProfile, remoteDataSource, json, contentPrefs, dispatcher),
             transactionRunner = tx,
             clock = { currentTime },
         )

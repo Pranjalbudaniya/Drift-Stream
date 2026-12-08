@@ -35,6 +35,9 @@ fun Shell(
     navigator: Navigator,
     onSettingsEvent: (SettingsEvent) -> Unit,
     modifier: Modifier = Modifier,
+    addonsContent: @Composable (onTextInputFocusChange: (Boolean) -> Unit) -> Unit = {
+        PlaceholderScreen(destination = Destination.ADDONS)
+    },
 ) {
     val stack by navigator.stack.collectAsState()
     val currentRoute = stack.last()
@@ -42,6 +45,7 @@ fun Shell(
     val spec = remember(settings.navLayout) { shellSpec(settings.navLayout) }
     var searchQuery by remember { mutableStateOf("") }
     var searchFocused by remember { mutableStateOf(false) }
+    var childTextInputFocused by remember { mutableStateOf(false) }
     var compactSearchOpen by remember { mutableStateOf(false) }
     var pendingSearchFocus by remember { mutableStateOf(false) }
     val searchFocusRequester = remember { FocusRequester() }
@@ -61,7 +65,7 @@ fun Shell(
             modifier
                 .fillMaxSize()
                 .searchShortcut(
-                    searchFocused = searchFocused,
+                    searchFocused = searchFocused || childTextInputFocused,
                     onTriggerSearch = {
                         compactSearchOpen = true
                         pendingSearchFocus = true
@@ -78,7 +82,13 @@ fun Shell(
                         onSearchFocusChange = { searchFocused = it },
                         onSearchFocusHandled = { pendingSearchFocus = false },
                     ) {
-                        ShellDestinationContent(currentDestination, settings, onSettingsEvent)
+                        ShellDestinationContent(
+                            destination = currentDestination,
+                            settings = settings,
+                            onSettingsEvent = onSettingsEvent,
+                            addonsContent = addonsContent,
+                            onChildTextInputFocusChange = { childTextInputFocused = it },
+                        )
                     }
                 }
 
@@ -99,7 +109,13 @@ fun Shell(
                         },
                         onSearchFocusHandled = { pendingSearchFocus = false },
                     ) {
-                        ShellDestinationContent(currentDestination, settings, onSettingsEvent)
+                        ShellDestinationContent(
+                            destination = currentDestination,
+                            settings = settings,
+                            onSettingsEvent = onSettingsEvent,
+                            addonsContent = addonsContent,
+                            onChildTextInputFocusChange = { childTextInputFocused = it },
+                        )
                     }
                 }
 
@@ -111,7 +127,13 @@ fun Shell(
                         onSearchFocusChange = { searchFocused = it },
                         onSearchFocusHandled = { pendingSearchFocus = false },
                     ) {
-                        ShellDestinationContent(currentDestination, settings, onSettingsEvent)
+                        ShellDestinationContent(
+                            destination = currentDestination,
+                            settings = settings,
+                            onSettingsEvent = onSettingsEvent,
+                            addonsContent = addonsContent,
+                            onChildTextInputFocusChange = { childTextInputFocused = it },
+                        )
                     }
                 }
             }
@@ -124,15 +146,18 @@ private fun ShellDestinationContent(
     destination: Destination,
     settings: AppSettings,
     onSettingsEvent: (SettingsEvent) -> Unit,
+    addonsContent: @Composable (onTextInputFocusChange: (Boolean) -> Unit) -> Unit,
+    onChildTextInputFocusChange: (Boolean) -> Unit,
 ) {
     when (destination) {
         Destination.SETTINGS -> SettingsScreen(settings = settings, onEvent = onSettingsEvent)
+
+        Destination.ADDONS -> addonsContent(onChildTextInputFocusChange)
 
         Destination.HOME,
         Destination.DISCOVER,
         Destination.LIBRARY,
         Destination.DOWNLOADS,
-        Destination.ADDONS,
         -> PlaceholderScreen(destination = destination)
     }
 }

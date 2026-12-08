@@ -40,6 +40,12 @@ data class Dimensions(
     val accentDotSize: Dp = 14.dp,
     val settingsMaxWidth: Dp = 680.dp,
     val dividerThickness: Dp = 1.dp,
+    val addonLogoSize: Dp = 48.dp,
+    val addonActionIconSize: Dp = 20.dp,
+    val addonWarningIconSize: Dp = 18.dp,
+    val addonProgressSize: Dp = 24.dp,
+    val addonDialogMaxWidth: Dp = 520.dp,
+    val addonListBottomPadding: Dp = 48.dp,
 )
 
 val LocalDimensions = staticCompositionLocalOf { Dimensions() }

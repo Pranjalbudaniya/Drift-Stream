@@ -12,8 +12,11 @@ import com.drift.stream.data.local.db.TransactionRunner
 import com.drift.stream.data.local.db.createDriftDatabase
 import com.drift.stream.data.local.prefs.APP_STATE_FILE_NAME
 import com.drift.stream.data.local.prefs.AppStateRepositoryImpl
+import com.drift.stream.data.local.prefs.CONTENT_PREFS_FILE_NAME
+import com.drift.stream.data.local.prefs.ContentPrefsRepositoryImpl
 import com.drift.stream.data.profile.ActiveProfileHolder
 import com.drift.stream.data.profile.ProfileRepositoryImpl
+import com.drift.stream.data.repository.AddonQueryDelegate
 import com.drift.stream.data.repository.AddonRepositoryImpl
 import com.drift.stream.data.repository.HistoryRepositoryImpl
 import com.drift.stream.data.repository.LibraryRepositoryImpl
@@ -26,6 +29,7 @@ import com.drift.stream.data.settings.createAppSettingsDataStore
 import com.drift.stream.domain.repository.ActiveProfileProvider
 import com.drift.stream.domain.repository.AddonRepository
 import com.drift.stream.domain.repository.AppStateRepository
+import com.drift.stream.domain.repository.ContentPrefsRepository
 import com.drift.stream.domain.repository.DownloadRepository
 import com.drift.stream.domain.repository.HistoryRepository
 import com.drift.stream.domain.repository.LibraryRepository
@@ -48,6 +52,8 @@ import org.koin.dsl.onClose
 private val DataBootstrapScope = named("dataBootstrapScope")
 private val AppStateScope = named("appStateScope")
 private val AppStateDataStore = named("appStateDataStore")
+private val ContentPrefsScope = named("contentPrefsScope")
+private val ContentPrefsDataStore = named("contentPrefsDataStore")
 
 val dataModule =
     module {
@@ -88,14 +94,20 @@ val dataModule =
                 activeProfileProvider = get(),
             )
         }
-        single<AddonRepository> {
-            AddonRepositoryImpl(
+        single {
+            AddonQueryDelegate(
                 database = get(),
                 activeProfile = get(),
                 remoteDataSource = get(),
-                transactionRunner = get(),
                 json = get(),
+                contentPrefsRepository = get(),
                 ioDispatcher = get<CoroutineDispatcher>(IoDispatcher),
+            )
+        }
+        single<AddonRepository> {
+            AddonRepositoryImpl(
+                queryDelegate = get(),
+                transactionRunner = get(),
             )
         }
         single<LibraryRepository> {
@@ -136,6 +148,23 @@ val dataModule =
             )
         }
         single<AppStateRepository> { AppStateRepositoryImpl(get(AppStateDataStore)) }
+        single<CoroutineScope>(ContentPrefsScope) {
+            CoroutineScope(SupervisorJob() + get<CoroutineDispatcher>(IoDispatcher))
+        } onClose { scope ->
+            scope?.cancel()
+        }
+        single<DataStore<Preferences>>(ContentPrefsDataStore) {
+            val contentPrefsFile =
+                ensureDataDir()
+                    .resolve(SETTINGS_SUBDIR)
+                    .resolve(CONTENT_PREFS_FILE_NAME)
+                    .toFile()
+            createAppSettingsDataStore(
+                file = contentPrefsFile,
+                scope = get(ContentPrefsScope),
+            )
+        }
+        single<ContentPrefsRepository> { ContentPrefsRepositoryImpl(get(ContentPrefsDataStore)) }
         single { EnsureDefaultAddons(get(), get(), get()) }
         single { RefreshAllAddons(get()) }
         single {

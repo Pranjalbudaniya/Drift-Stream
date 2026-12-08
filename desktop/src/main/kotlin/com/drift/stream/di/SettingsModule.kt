@@ -8,6 +8,7 @@ import com.drift.stream.data.settings.SETTINGS_SUBDIR
 import com.drift.stream.data.settings.createAppSettingsDataStore
 import com.drift.stream.domain.settings.AppSettingsRepository
 import com.drift.stream.platform.ensureDataDir
+import com.drift.stream.presentation.addons.AddonManagerViewModel
 import com.drift.stream.presentation.settings.SettingsViewModel
 import com.drift.stream.presentation.theme.ThemeViewModel
 import kotlinx.coroutines.CoroutineDispatcher
@@ -42,4 +43,5 @@ val settingsModule =
         single<AppSettingsRepository> { DataStoreAppSettingsRepository(get()) }
         viewModel { ThemeViewModel(get()) }
         viewModel { SettingsViewModel(get()) }
+        viewModel { AddonManagerViewModel(get(), get(), get(), get()) }
     }

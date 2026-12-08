@@ -34,7 +34,9 @@ class InputModality(
     var keyboardActive: Boolean by mutableStateOf(keyboardActive)
 }
 
-val LocalInputModality = compositionLocalOf { InputModality(keyboardActive = true) }
+private val UnhostedInputModality = InputModality(keyboardActive = true)
+
+val LocalInputModality = compositionLocalOf { UnhostedInputModality }
 
 fun focusRingVisible(
     focused: Boolean,
@@ -42,8 +44,9 @@ fun focusRingVisible(
     keyboardActive: Boolean,
 ): Boolean = focused && (textInput || keyboardActive)
 
-fun Modifier.trackInputModality(modality: InputModality): Modifier =
-    onPreviewKeyEvent { keyEvent ->
+fun Modifier.trackInputModality(modality: InputModality): Modifier {
+    if (modality === UnhostedInputModality) return this
+    return onPreviewKeyEvent { keyEvent ->
         if (keyEvent.type == KeyEventType.KeyDown && keyEvent.key !in MODIFIER_KEYS) {
             modality.keyboardActive = true
         }
@@ -58,3 +61,4 @@ fun Modifier.trackInputModality(modality: InputModality): Modifier =
             }
         }
     }
+}

@@ -255,14 +255,15 @@ fun IconRailNavItem(
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
     val isHovered by interactionSource.collectIsHoveredAsState()
-    val showLabel = isHovered || isFocused
+    val keyboardFocusVisible = isFocused && LocalInputModality.current.keyboardActive
+    val showLabel = isHovered || keyboardFocusVisible
     val dimensions = DriftTheme.dimensions
     val spacing = DriftTheme.spacing
     val pillColor =
         if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
     val iconTint = navContentColor(selected = selected, hovered = isHovered)
     val labelColor =
-        if (selected || isHovered || isFocused) {
+        if (selected || isHovered || keyboardFocusVisible) {
             MaterialTheme.colorScheme.onSurface
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant

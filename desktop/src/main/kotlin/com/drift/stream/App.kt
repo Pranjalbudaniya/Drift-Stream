@@ -1,8 +1,10 @@
 package com.drift.stream
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -15,8 +17,11 @@ import com.drift.stream.presentation.navigation.Navigator
 import com.drift.stream.presentation.navigation.Shell
 import com.drift.stream.presentation.settings.SettingsViewModel
 import com.drift.stream.presentation.theme.DriftTheme
+import com.drift.stream.presentation.theme.InputModality
+import com.drift.stream.presentation.theme.LocalInputModality
 import com.drift.stream.presentation.theme.ThemeUiState
 import com.drift.stream.presentation.theme.ThemeViewModel
+import com.drift.stream.presentation.theme.trackInputModality
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -30,29 +35,34 @@ fun App(
 ) {
     val themeUiState by themeViewModel.uiState.collectAsStateWithLifecycle()
     val navigator = remember { Navigator() }
+    val inputModality = remember { InputModality() }
 
-    when (val state = themeUiState) {
-        ThemeUiState.Loading -> {
-            DriftTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {}
-            }
-        }
+    CompositionLocalProvider(LocalInputModality provides inputModality) {
+        Box(modifier = Modifier.fillMaxSize().trackInputModality(inputModality)) {
+            when (val state = themeUiState) {
+                ThemeUiState.Loading -> {
+                    DriftTheme {
+                        Surface(modifier = Modifier.fillMaxSize()) {}
+                    }
+                }
 
-        is ThemeUiState.Ready -> {
-            DriftTheme(settings = state.settings) {
-                Shell(
-                    settings = state.settings,
-                    navigator = navigator,
-                    onSettingsEvent = settingsViewModel::onEvent,
-                    addonsContent = { onTextInputFocusChange ->
-                        AddonManagerRoute(
-                            viewModel = addonManagerViewModel,
-                            urlOpener = urlOpener,
-                            clipboard = clipboardWriter,
-                            onTextInputFocusChange = onTextInputFocusChange,
+                is ThemeUiState.Ready -> {
+                    DriftTheme(settings = state.settings) {
+                        Shell(
+                            settings = state.settings,
+                            navigator = navigator,
+                            onSettingsEvent = settingsViewModel::onEvent,
+                            addonsContent = { onTextInputFocusChange ->
+                                AddonManagerRoute(
+                                    viewModel = addonManagerViewModel,
+                                    urlOpener = urlOpener,
+                                    clipboard = clipboardWriter,
+                                    onTextInputFocusChange = onTextInputFocusChange,
+                                )
+                            },
                         )
-                    },
-                )
+                    }
+                }
             }
         }
     }

@@ -51,7 +51,9 @@ import androidx.compose.ui.window.DialogProperties
 import com.drift.stream.domain.model.AddonManifest
 import com.drift.stream.presentation.navigation.driftFocusRing
 import com.drift.stream.presentation.theme.DriftTheme
+import com.drift.stream.presentation.theme.LocalInputModality
 import com.drift.stream.presentation.theme.tokens.icons.AddonIcons
+import com.drift.stream.presentation.theme.trackInputModality
 import com.drift.stream.resources.Res
 import com.drift.stream.resources.addon_add_sheet_title
 import com.drift.stream.resources.addon_already_installed_banner
@@ -95,6 +97,7 @@ fun AddAddonDialog(
 
     val spacing = DriftTheme.spacing
     val dimensions = DriftTheme.dimensions
+    val inputModality = LocalInputModality.current
 
     Dialog(
         onDismissRequest = { onEvent(AddonManagerEvent.DismissAddSheet) },
@@ -105,6 +108,7 @@ fun AddAddonDialog(
                 modifier
                     .widthIn(max = dimensions.addonDialogMaxWidth)
                     .fillMaxWidth()
+                    .trackInputModality(inputModality)
                     .onPreviewKeyEvent { keyEvent ->
                         if (keyEvent.type == KeyEventType.KeyDown && keyEvent.key == Key.Escape) {
                             onEvent(AddonManagerEvent.DismissAddSheet)

@@ -62,8 +62,10 @@ import com.drift.stream.platform.ClipboardWriter
 import com.drift.stream.platform.UrlOpener
 import com.drift.stream.presentation.navigation.driftFocusRing
 import com.drift.stream.presentation.theme.DriftTheme
+import com.drift.stream.presentation.theme.LocalInputModality
 import com.drift.stream.presentation.theme.tokens.icons.AddonIcons
 import com.drift.stream.presentation.theme.tokens.icons.NavIcons
+import com.drift.stream.presentation.theme.trackInputModality
 import com.drift.stream.resources.Res
 import com.drift.stream.resources.addon_banner_no_catalog
 import com.drift.stream.resources.addon_banner_no_stream
@@ -351,6 +353,7 @@ private fun RemoveConfirmDialog(
 ) {
     val spacing = DriftTheme.spacing
     val dimensions = DriftTheme.dimensions
+    val inputModality = LocalInputModality.current
     val cancelFocusRequester = remember { FocusRequester() }
     val targetHasBoardCatalog = target.enabled && target.manifest.catalogs.any { it.isBoardCatalog }
     val otherCatalogsCount =
@@ -382,6 +385,7 @@ private fun RemoveConfirmDialog(
                 Modifier
                     .widthIn(max = dimensions.addonDialogMaxWidth)
                     .fillMaxWidth()
+                    .trackInputModality(inputModality)
                     .onPreviewKeyEvent { keyEvent ->
                         if (keyEvent.type == KeyEventType.KeyDown && keyEvent.key == Key.Escape) {
                             onCancel()

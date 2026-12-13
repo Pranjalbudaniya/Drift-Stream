@@ -133,4 +133,8 @@
     <string name="continue_watching_remove_desc">Remove %1$s from Continue watching</string>
     <string name="home_continue_up_next">Up next</string>
     <string name="home_continue_up_next_a11y">%1$s, up next</string>
+
+    <string name="scroll_probe_title">Scroll probe</string>
+    <string name="scroll_probe_copy">Copy</string>
+    <string name="scroll_probe_clear">Clear</string>
 </resources>

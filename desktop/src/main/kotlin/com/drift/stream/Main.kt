@@ -20,6 +20,7 @@ import com.drift.stream.di.settingsModule
 import com.drift.stream.domain.model.Outcome
 import com.drift.stream.domain.usecase.EnsureDefaultAddons
 import com.drift.stream.platform.WindowDefaults
+import com.drift.stream.presentation.probe.runScrollProbeWindow
 import com.drift.stream.presentation.theme.tokens.icons.DriftLogoTile
 import com.drift.stream.resources.Res
 import com.drift.stream.resources.app_name
@@ -37,6 +38,7 @@ import java.io.File
 import kotlin.system.exitProcess
 
 private const val DB_SELFTEST_FLAG = "--db-selftest"
+private const val SCROLL_PROBE_FLAG = "--scroll-probe"
 private val StartupLogger = System.getLogger("com.drift.stream.Startup")
 
 fun main(args: Array<String>) {
@@ -51,6 +53,10 @@ fun main(args: Array<String>) {
         if (!ok) {
             exitProcess(1)
         }
+        return
+    }
+    if (args.contains(SCROLL_PROBE_FLAG)) {
+        runScrollProbeWindow()
         return
     }
 

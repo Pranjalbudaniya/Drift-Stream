@@ -58,6 +58,10 @@ data class Dimensions(
     val homeRefreshButtonSize: Dp = 40.dp,
     val homeRefreshProgressSize: Dp = 20.dp,
     val homeRatingIconSize: Dp = 14.dp,
+    val probeWindowWidth: Dp = 760.dp,
+    val probeWindowHeight: Dp = 640.dp,
+    val probeTargetHeight: Dp = 140.dp,
+    val probeBorderWidth: Dp = 1.dp,
 )
 
 val LocalDimensions = staticCompositionLocalOf { Dimensions() }

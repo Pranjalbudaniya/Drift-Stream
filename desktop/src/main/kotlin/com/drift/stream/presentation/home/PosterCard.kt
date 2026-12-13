@@ -1,5 +1,6 @@
 package com.drift.stream.presentation.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -33,6 +34,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
@@ -41,6 +44,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import com.drift.stream.domain.model.PosterMark
 import com.drift.stream.domain.model.PosterShape
 import com.drift.stream.presentation.common.PosterImage
 import com.drift.stream.presentation.navigation.driftFocusRing
@@ -48,6 +52,11 @@ import com.drift.stream.presentation.theme.DriftTheme
 import com.drift.stream.presentation.theme.LocalInputModality
 import com.drift.stream.presentation.theme.tokens.icons.AddonIcons
 import com.drift.stream.presentation.theme.tokens.icons.HomeIcons
+import com.drift.stream.resources.Res
+import com.drift.stream.resources.poster_mark_watched
+import com.drift.stream.resources.poster_mark_watching
+import com.drift.stream.resources.poster_mark_watchlist
+import org.jetbrains.compose.resources.stringResource
 
 private const val REMOVE_SURFACE_ALPHA = 0.85f
 private val YEAR_REGEX = Regex("""\b(\d{4})\b""")
@@ -59,6 +68,8 @@ data class PosterCardModel(
     val shape: PosterShape = PosterShape.POSTER,
     val releaseInfo: String? = null,
     val rating: String? = null,
+    val mark: PosterMark? = null,
+    val inWatchlist: Boolean = false,
     val progress: Float? = null,
     val subtitle: String? = null,
     val removeLabel: String? = null,
@@ -220,7 +231,79 @@ private fun PosterArtworkBox(
                     )
                 }
             }
+        } else if (model.mark != null || model.inWatchlist) {
+            PosterArtworkBadges(
+                mark = model.mark,
+                inWatchlist = model.inWatchlist,
+                modifier = Modifier.align(Alignment.TopEnd).padding(spacing.xs),
+            )
         }
+    }
+}
+
+@Composable
+private fun PosterArtworkBadges(
+    mark: PosterMark?,
+    inWatchlist: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = DriftTheme.spacing
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (inWatchlist) {
+            PosterStatusBadge(
+                icon = HomeIcons.Bookmark,
+                contentDescription = stringResource(Res.string.poster_mark_watchlist),
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+        }
+        if (mark != null) {
+            val icon =
+                when (mark) {
+                    PosterMark.WATCHED -> HomeIcons.Check
+                    PosterMark.WATCHING -> HomeIcons.PlayArrow
+                }
+            val desc =
+                when (mark) {
+                    PosterMark.WATCHED -> stringResource(Res.string.poster_mark_watched)
+                    PosterMark.WATCHING -> stringResource(Res.string.poster_mark_watching)
+                }
+            PosterStatusBadge(
+                icon = icon,
+                contentDescription = desc,
+                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PosterStatusBadge(
+    icon: ImageVector,
+    contentDescription: String,
+    containerColor: Color,
+    contentColor: Color,
+) {
+    val dimensions = DriftTheme.dimensions
+    Box(
+        modifier =
+            Modifier
+                .size(dimensions.posterBadgeSize)
+                .clip(CircleShape)
+                .background(containerColor),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = contentColor,
+            modifier = Modifier.size(dimensions.posterBadgeIconSize),
+        )
     }
 }
 

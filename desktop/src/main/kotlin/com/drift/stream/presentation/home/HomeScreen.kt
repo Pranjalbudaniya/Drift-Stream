@@ -239,6 +239,8 @@ private fun HomeRowsColumn(
                     focusController = focusController,
                     onOpenDetail = onOpenDetail,
                     onRemove = { metaId -> onEvent(HomeEvent.RemoveContinue(metaId)) },
+                    posterMarks = uiState.posterMarks,
+                    watchlistIds = uiState.watchlistIds,
                 )
             }
         }
@@ -253,6 +255,8 @@ private fun HomeRowsColumn(
                 focusController = focusController,
                 onRetry = { onEvent(HomeEvent.Retry(row.spec.key)) },
                 onOpenDetail = onOpenDetail,
+                posterMarks = uiState.posterMarks,
+                watchlistIds = uiState.watchlistIds,
             )
         }
     }

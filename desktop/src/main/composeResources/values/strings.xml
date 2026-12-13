@@ -137,4 +137,8 @@
     <string name="scroll_probe_title">Scroll probe</string>
     <string name="scroll_probe_copy">Copy</string>
     <string name="scroll_probe_clear">Clear</string>
+
+    <string name="poster_mark_watched">Watched</string>
+    <string name="poster_mark_watching">Watching</string>
+    <string name="poster_mark_watchlist">In watchlist</string>
 </resources>

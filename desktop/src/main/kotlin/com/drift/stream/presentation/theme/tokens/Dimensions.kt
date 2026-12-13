@@ -53,6 +53,8 @@ data class Dimensions(
     val posterProgressHeight: Dp = 4.dp,
     val posterRemoveButtonSize: Dp = 28.dp,
     val posterRemoveIconSize: Dp = 16.dp,
+    val posterBadgeSize: Dp = 24.dp,
+    val posterBadgeIconSize: Dp = 14.dp,
     val homePagingButtonSize: Dp = 36.dp,
     val homePagingIconSize: Dp = 20.dp,
     val homeRefreshButtonSize: Dp = 40.dp,

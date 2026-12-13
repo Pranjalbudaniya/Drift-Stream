@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import com.drift.stream.domain.model.ContinueKind
 import com.drift.stream.domain.model.ContinueWatchingItem
+import com.drift.stream.domain.model.PosterMark
 import com.drift.stream.domain.model.PosterShape
 import com.drift.stream.domain.model.canRemove
 import com.drift.stream.domain.model.progress
@@ -50,6 +51,8 @@ internal fun ContinueWatchingRow(
     onOpenDetail: (type: String, id: String, name: String) -> Unit,
     onRemove: (metaId: String) -> Unit,
     modifier: Modifier = Modifier,
+    posterMarks: Map<String, PosterMark> = emptyMap(),
+    watchlistIds: Set<String> = emptySet(),
 ) {
     if (items.isEmpty()) return
 
@@ -84,13 +87,15 @@ internal fun ContinueWatchingRow(
         }
 
     val cards =
-        remember(items, upNextLabel, removeLabels) {
+        remember(items, upNextLabel, removeLabels, posterMarks, watchlistIds) {
             items.mapIndexed { index, item ->
                 PosterCardModel(
                     id = item.metaId,
                     title = item.name,
                     posterUrl = item.poster,
                     shape = PosterShape.POSTER,
+                    mark = posterMarks[item.metaId],
+                    inWatchlist = item.metaId in watchlistIds,
                     progress = item.progress,
                     subtitle = continueSubtitle(item, upNextLabel),
                     removeLabel = if (item.canRemove) removeLabels[index] else null,

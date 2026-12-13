@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.drift.stream.domain.model.AppError
 import com.drift.stream.domain.model.MetaPreview
+import com.drift.stream.domain.model.PosterMark
 import com.drift.stream.presentation.addons.formatAddonError
 import com.drift.stream.presentation.addons.toUserMessage
 import com.drift.stream.presentation.navigation.driftFocusRing
@@ -72,6 +73,8 @@ internal fun HomeRowView(
     onRetry: () -> Unit,
     onOpenDetail: (type: String, id: String, name: String) -> Unit,
     modifier: Modifier = Modifier,
+    posterMarks: Map<String, PosterMark> = emptyMap(),
+    watchlistIds: Set<String> = emptySet(),
 ) {
     val status = row.status
     if (status is RowStatus.Loaded && status.items.isEmpty()) return
@@ -104,8 +107,13 @@ internal fun HomeRowView(
 
             is RowStatus.Loaded -> {
                 val cards =
-                    remember(status.items) {
-                        status.items.map { item -> item.toPosterCardModel() }
+                    remember(status.items, posterMarks, watchlistIds) {
+                        status.items.map { item ->
+                            item.toPosterCardModel(
+                                mark = posterMarks[item.id],
+                                inWatchlist = item.id in watchlistIds,
+                            )
+                        }
                     }
                 HorizontalPosterCarousel(
                     rowKey = row.spec.key,
@@ -316,7 +324,10 @@ internal fun pageTargetIndex(
     }
 }
 
-private fun MetaPreview.toPosterCardModel(): PosterCardModel =
+private fun MetaPreview.toPosterCardModel(
+    mark: PosterMark?,
+    inWatchlist: Boolean,
+): PosterCardModel =
     PosterCardModel(
         id = id,
         title = name,
@@ -324,4 +335,6 @@ private fun MetaPreview.toPosterCardModel(): PosterCardModel =
         shape = posterShape,
         releaseInfo = releaseInfo,
         rating = imdbRating,
+        mark = mark,
+        inWatchlist = inWatchlist,
     )

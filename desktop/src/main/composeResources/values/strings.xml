@@ -116,4 +116,7 @@
     <string name="addon_dialog_cancel">Cancel</string>
     <string name="addon_hidden_by_family_mode">Hidden by Family mode</string>
     <string name="addon_url_adult_blocked">This addon is for adults and Family mode is on.</string>
+
+    <string name="detail_placeholder_body">The detail screen arrives with PC05</string>
+    <string name="action_back">Back</string>
 </resources>

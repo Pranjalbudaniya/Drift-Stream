@@ -17,6 +17,12 @@ sealed interface Route {
     data class TopLevel(
         val destination: Destination,
     ) : Route
+
+    data class Detail(
+        val type: String,
+        val id: String,
+        val name: String,
+    ) : Route
 }
 
 class Navigator(

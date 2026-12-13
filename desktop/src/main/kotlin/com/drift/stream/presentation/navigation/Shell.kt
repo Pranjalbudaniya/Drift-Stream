@@ -41,7 +41,11 @@ fun Shell(
 ) {
     val stack by navigator.stack.collectAsState()
     val currentRoute = stack.last()
-    val currentDestination = (currentRoute as Route.TopLevel).destination
+    val selectedDestination =
+        stack
+            .asReversed()
+            .firstNotNullOfOrNull { (it as? Route.TopLevel)?.destination }
+            ?: Destination.HOME
     val spec = remember(settings.navLayout) { shellSpec(settings.navLayout) }
     var searchQuery by remember { mutableStateOf("") }
     var searchFocused by remember { mutableStateOf(false) }
@@ -53,7 +57,7 @@ fun Shell(
     val layoutState =
         ShellLayoutState(
             destinations = spec.destinations,
-            selected = currentDestination,
+            selected = selectedDestination,
             searchQuery = searchQuery,
             searchFocusRequester = searchFocusRequester,
             compactSearchOpen = compactSearchOpen,
@@ -82,12 +86,13 @@ fun Shell(
                         onSearchFocusChange = { searchFocused = it },
                         onSearchFocusHandled = { pendingSearchFocus = false },
                     ) {
-                        ShellDestinationContent(
-                            destination = currentDestination,
+                        ShellRouteContent(
+                            route = currentRoute,
                             settings = settings,
                             onSettingsEvent = onSettingsEvent,
                             addonsContent = addonsContent,
                             onChildTextInputFocusChange = { childTextInputFocused = it },
+                            onBack = { navigator.pop() },
                         )
                     }
                 }
@@ -109,12 +114,13 @@ fun Shell(
                         },
                         onSearchFocusHandled = { pendingSearchFocus = false },
                     ) {
-                        ShellDestinationContent(
-                            destination = currentDestination,
+                        ShellRouteContent(
+                            route = currentRoute,
                             settings = settings,
                             onSettingsEvent = onSettingsEvent,
                             addonsContent = addonsContent,
                             onChildTextInputFocusChange = { childTextInputFocused = it },
+                            onBack = { navigator.pop() },
                         )
                     }
                 }
@@ -127,16 +133,46 @@ fun Shell(
                         onSearchFocusChange = { searchFocused = it },
                         onSearchFocusHandled = { pendingSearchFocus = false },
                     ) {
-                        ShellDestinationContent(
-                            destination = currentDestination,
+                        ShellRouteContent(
+                            route = currentRoute,
                             settings = settings,
                             onSettingsEvent = onSettingsEvent,
                             addonsContent = addonsContent,
                             onChildTextInputFocusChange = { childTextInputFocused = it },
+                            onBack = { navigator.pop() },
                         )
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ShellRouteContent(
+    route: Route,
+    settings: AppSettings,
+    onSettingsEvent: (SettingsEvent) -> Unit,
+    addonsContent: @Composable (onTextInputFocusChange: (Boolean) -> Unit) -> Unit,
+    onChildTextInputFocusChange: (Boolean) -> Unit,
+    onBack: () -> Unit,
+) {
+    when (route) {
+        is Route.TopLevel -> {
+            ShellDestinationContent(
+                destination = route.destination,
+                settings = settings,
+                onSettingsEvent = onSettingsEvent,
+                addonsContent = addonsContent,
+                onChildTextInputFocusChange = onChildTextInputFocusChange,
+            )
+        }
+
+        is Route.Detail -> {
+            DetailPlaceholderScreen(
+                name = route.name,
+                onBack = onBack,
+            )
         }
     }
 }

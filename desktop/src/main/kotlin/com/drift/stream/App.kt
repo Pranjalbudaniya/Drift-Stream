@@ -15,6 +15,9 @@ import com.drift.stream.platform.UrlOpener
 import com.drift.stream.presentation.addons.AddonManagerRoute
 import com.drift.stream.presentation.addons.AddonManagerViewModel
 import com.drift.stream.presentation.common.LocalPosterImageLoader
+import com.drift.stream.presentation.home.HomeRoute
+import com.drift.stream.presentation.home.HomeViewModel
+import com.drift.stream.presentation.navigation.Destination
 import com.drift.stream.presentation.navigation.Navigator
 import com.drift.stream.presentation.navigation.Shell
 import com.drift.stream.presentation.settings.SettingsViewModel
@@ -32,6 +35,7 @@ fun App(
     themeViewModel: ThemeViewModel = koinViewModel(),
     settingsViewModel: SettingsViewModel = koinViewModel(),
     addonManagerViewModel: AddonManagerViewModel = koinViewModel(),
+    homeViewModel: HomeViewModel = koinViewModel(),
     urlOpener: UrlOpener = koinInject(),
     clipboardWriter: ClipboardWriter = koinInject(),
     imageLoader: ImageLoader = koinInject(),
@@ -58,6 +62,13 @@ fun App(
                             settings = state.settings,
                             navigator = navigator,
                             onSettingsEvent = settingsViewModel::onEvent,
+                            homeContent = { onOpenDetail ->
+                                HomeRoute(
+                                    viewModel = homeViewModel,
+                                    onOpenDetail = onOpenDetail,
+                                    onOpenAddons = { navigator.navigateTop(Destination.ADDONS) },
+                                )
+                            },
                             addonsContent = { onTextInputFocusChange ->
                                 AddonManagerRoute(
                                     viewModel = addonManagerViewModel,

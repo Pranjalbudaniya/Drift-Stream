@@ -35,6 +35,9 @@ fun Shell(
     navigator: Navigator,
     onSettingsEvent: (SettingsEvent) -> Unit,
     modifier: Modifier = Modifier,
+    homeContent: @Composable (onOpenDetail: (type: String, id: String, name: String) -> Unit) -> Unit = {
+        PlaceholderScreen(destination = Destination.HOME)
+    },
     addonsContent: @Composable (onTextInputFocusChange: (Boolean) -> Unit) -> Unit = {
         PlaceholderScreen(destination = Destination.ADDONS)
     },
@@ -90,8 +93,10 @@ fun Shell(
                             route = currentRoute,
                             settings = settings,
                             onSettingsEvent = onSettingsEvent,
+                            homeContent = homeContent,
                             addonsContent = addonsContent,
                             onChildTextInputFocusChange = { childTextInputFocused = it },
+                            onOpenDetail = { type, id, name -> navigator.push(Route.Detail(type, id, name)) },
                             onBack = { navigator.pop() },
                         )
                     }
@@ -118,8 +123,10 @@ fun Shell(
                             route = currentRoute,
                             settings = settings,
                             onSettingsEvent = onSettingsEvent,
+                            homeContent = homeContent,
                             addonsContent = addonsContent,
                             onChildTextInputFocusChange = { childTextInputFocused = it },
+                            onOpenDetail = { type, id, name -> navigator.push(Route.Detail(type, id, name)) },
                             onBack = { navigator.pop() },
                         )
                     }
@@ -137,8 +144,10 @@ fun Shell(
                             route = currentRoute,
                             settings = settings,
                             onSettingsEvent = onSettingsEvent,
+                            homeContent = homeContent,
                             addonsContent = addonsContent,
                             onChildTextInputFocusChange = { childTextInputFocused = it },
+                            onOpenDetail = { type, id, name -> navigator.push(Route.Detail(type, id, name)) },
                             onBack = { navigator.pop() },
                         )
                     }
@@ -153,8 +162,10 @@ private fun ShellRouteContent(
     route: Route,
     settings: AppSettings,
     onSettingsEvent: (SettingsEvent) -> Unit,
+    homeContent: @Composable (onOpenDetail: (type: String, id: String, name: String) -> Unit) -> Unit,
     addonsContent: @Composable (onTextInputFocusChange: (Boolean) -> Unit) -> Unit,
     onChildTextInputFocusChange: (Boolean) -> Unit,
+    onOpenDetail: (type: String, id: String, name: String) -> Unit,
     onBack: () -> Unit,
 ) {
     when (route) {
@@ -163,8 +174,10 @@ private fun ShellRouteContent(
                 destination = route.destination,
                 settings = settings,
                 onSettingsEvent = onSettingsEvent,
+                homeContent = homeContent,
                 addonsContent = addonsContent,
                 onChildTextInputFocusChange = onChildTextInputFocusChange,
+                onOpenDetail = onOpenDetail,
             )
         }
 
@@ -182,15 +195,18 @@ private fun ShellDestinationContent(
     destination: Destination,
     settings: AppSettings,
     onSettingsEvent: (SettingsEvent) -> Unit,
+    homeContent: @Composable (onOpenDetail: (type: String, id: String, name: String) -> Unit) -> Unit,
     addonsContent: @Composable (onTextInputFocusChange: (Boolean) -> Unit) -> Unit,
     onChildTextInputFocusChange: (Boolean) -> Unit,
+    onOpenDetail: (type: String, id: String, name: String) -> Unit,
 ) {
     when (destination) {
+        Destination.HOME -> homeContent(onOpenDetail)
+
         Destination.SETTINGS -> SettingsScreen(settings = settings, onEvent = onSettingsEvent)
 
         Destination.ADDONS -> addonsContent(onChildTextInputFocusChange)
 
-        Destination.HOME,
         Destination.DISCOVER,
         Destination.LIBRARY,
         Destination.DOWNLOADS,

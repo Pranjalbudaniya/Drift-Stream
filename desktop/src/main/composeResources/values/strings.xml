@@ -119,4 +119,18 @@
 
     <string name="detail_placeholder_body">The detail screen arrives with PC05</string>
     <string name="action_back">Back</string>
+
+    <string name="retry">Retry</string>
+    <string name="home_refreshing_progress">Refreshing home</string>
+    <string name="home_offline_banner">Couldn't reach your addons. Check your connection.</string>
+    <string name="home_retry_all">Retry all</string>
+    <string name="home_no_catalog_addons">None of your addons provides catalogs.</string>
+    <string name="home_btn_addons">Addons</string>
+    <string name="home_loading_placeholder">Loading title</string>
+    <string name="home_row_page_previous">Previous items in %1$s</string>
+    <string name="home_row_page_next">Next items in %1$s</string>
+    <string name="continue_watching_title">Continue watching</string>
+    <string name="continue_watching_remove_desc">Remove %1$s from Continue watching</string>
+    <string name="home_continue_up_next">Up next</string>
+    <string name="home_continue_up_next_a11y">%1$s, up next</string>
 </resources>

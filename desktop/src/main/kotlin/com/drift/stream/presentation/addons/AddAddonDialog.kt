@@ -179,14 +179,6 @@ fun AddAddonDialog(
 }
 
 @Composable
-private fun formatAddonError(error: AddonErrorText): String =
-    when (error.formatArgs.size) {
-        0 -> stringResource(error.resId)
-        1 -> stringResource(error.resId, error.formatArgs[0])
-        else -> stringResource(error.resId, error.formatArgs[0], error.formatArgs[1])
-    }
-
-@Composable
 private fun InputDialogContent(
     state: AddSheetState.Input,
     onEvent: (AddonManagerEvent) -> Unit,

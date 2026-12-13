@@ -46,6 +46,18 @@ data class Dimensions(
     val addonProgressSize: Dp = 24.dp,
     val addonDialogMaxWidth: Dp = 520.dp,
     val addonListBottomPadding: Dp = 48.dp,
+    val posterRowImageHeight: Dp = 264.dp,
+    val posterCardWidth: Dp = 176.dp,
+    val posterSquareWidth: Dp = 264.dp,
+    val posterLandscapeWidth: Dp = 469.dp,
+    val posterProgressHeight: Dp = 4.dp,
+    val posterRemoveButtonSize: Dp = 28.dp,
+    val posterRemoveIconSize: Dp = 16.dp,
+    val homePagingButtonSize: Dp = 36.dp,
+    val homePagingIconSize: Dp = 20.dp,
+    val homeRefreshButtonSize: Dp = 40.dp,
+    val homeRefreshProgressSize: Dp = 20.dp,
+    val homeRatingIconSize: Dp = 14.dp,
 )
 
 val LocalDimensions = staticCompositionLocalOf { Dimensions() }

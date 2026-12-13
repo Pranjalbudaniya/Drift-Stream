@@ -1,0 +1,299 @@
+package com.drift.stream.presentation.home
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import com.drift.stream.domain.model.PosterShape
+import com.drift.stream.presentation.common.PosterImage
+import com.drift.stream.presentation.navigation.driftFocusRing
+import com.drift.stream.presentation.theme.DriftTheme
+import com.drift.stream.presentation.theme.LocalInputModality
+import com.drift.stream.presentation.theme.tokens.icons.AddonIcons
+import com.drift.stream.presentation.theme.tokens.icons.HomeIcons
+
+private const val REMOVE_SURFACE_ALPHA = 0.85f
+private val YEAR_REGEX = Regex("""\b(\d{4})\b""")
+
+data class PosterCardModel(
+    val id: String,
+    val title: String,
+    val posterUrl: String?,
+    val shape: PosterShape = PosterShape.POSTER,
+    val releaseInfo: String? = null,
+    val rating: String? = null,
+    val progress: Float? = null,
+    val subtitle: String? = null,
+    val removeLabel: String? = null,
+    val onRemove: (() -> Unit)? = null,
+)
+
+@Composable
+fun PosterCard(
+    model: PosterCardModel,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    rowKey: String = "",
+    index: Int = 0,
+    focusController: HomeFocusController? = null,
+    cardAccessibilityDescription: String? = null,
+) {
+    val dimensions = DriftTheme.dimensions
+    val spacing = DriftTheme.spacing
+    val posterShape = DriftTheme.shapes.poster
+    val width = posterWidthFor(model.shape)
+    val hoverSource = remember { MutableInteractionSource() }
+    val isHovered by hoverSource.collectIsHoveredAsState()
+    var isFocused by remember { mutableStateOf(false) }
+    val keyboardActive = LocalInputModality.current.keyboardActive
+    val localRequester =
+        remember(rowKey, index, focusController) {
+            focusController?.requesterFor(rowKey, index) ?: FocusRequester()
+        }
+
+    if (focusController != null) {
+        DisposableEffect(focusController, rowKey, index) {
+            focusController.setAttached(rowKey, index, true)
+            onDispose { focusController.setAttached(rowKey, index, false) }
+        }
+    }
+
+    val year = remember(model.releaseInfo) { extractReleaseYear(model.releaseInfo) }
+    val rating = remember(model.rating) { model.rating?.trim()?.takeIf { it.isNotEmpty() } }
+    val showRemove =
+        model.onRemove != null &&
+            model.removeLabel != null &&
+            (isHovered || (isFocused && keyboardActive))
+
+    Column(
+        modifier =
+            modifier
+                .width(width)
+                .focusRequester(localRequester)
+                .onFocusChanged { focusState ->
+                    isFocused = focusState.isFocused
+                    if (focusState.isFocused) {
+                        focusController?.recordFocused(rowKey, index)
+                    }
+                }.focusProperties {
+                    canFocus = focusController?.canAcceptFocus(rowKey, index) ?: true
+                }.cardKeyNavigation(
+                    controller = focusController,
+                    rowKey = rowKey,
+                    index = index,
+                    onActivate = onClick,
+                    onDelete = model.onRemove,
+                ).driftFocusRing(focused = isFocused, shape = posterShape)
+                .clip(posterShape)
+                .pointerHoverIcon(PointerIcon.Hand)
+                .clickable(
+                    interactionSource = hoverSource,
+                    indication = null,
+                    onClick = {
+                        localRequester.requestFocus()
+                        onClick()
+                    },
+                ).then(
+                    if (cardAccessibilityDescription != null) {
+                        Modifier.semantics { contentDescription = cardAccessibilityDescription }
+                    } else {
+                        Modifier
+                    },
+                ),
+    ) {
+        PosterArtworkBox(
+            model = model,
+            showRemove = showRemove,
+            height = dimensions.posterRowImageHeight,
+        )
+        Spacer(modifier = Modifier.height(spacing.xs))
+        Text(
+            text = model.title,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        PosterMetadataLine(
+            subtitle = model.subtitle,
+            year = year,
+            rating = rating,
+        )
+    }
+}
+
+@Composable
+private fun PosterArtworkBox(
+    model: PosterCardModel,
+    showRemove: Boolean,
+    height: Dp,
+) {
+    val dimensions = DriftTheme.dimensions
+    val spacing = DriftTheme.spacing
+    val posterShape = DriftTheme.shapes.poster
+
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(height)
+                .clip(posterShape),
+    ) {
+        PosterImage(
+            url = model.posterUrl,
+            name = model.title,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+        )
+        if (model.progress != null) {
+            val clamped = model.progress.coerceIn(0f, 1f)
+            LinearProgressIndicator(
+                progress = { clamped },
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(dimensions.posterProgressHeight),
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            )
+        }
+        if (showRemove && model.removeLabel != null && model.onRemove != null) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = REMOVE_SURFACE_ALPHA),
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(spacing.xs)
+                        .size(dimensions.posterRemoveButtonSize)
+                        .clip(CircleShape)
+                        .focusProperties { canFocus = false }
+                        .pointerHoverIcon(PointerIcon.Hand)
+                        .semantics {
+                            role = Role.Button
+                            contentDescription = model.removeLabel
+                        }.clickable(onClick = model.onRemove),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = AddonIcons.Close,
+                        contentDescription = null,
+                        modifier = Modifier.size(dimensions.posterRemoveIconSize),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PosterMetadataLine(
+    subtitle: String?,
+    year: String?,
+    rating: String?,
+) {
+    val spacing = DriftTheme.spacing
+    val dimensions = DriftTheme.dimensions
+
+    when {
+        !subtitle.isNullOrBlank() -> {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        year != null || rating != null -> {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (year != null) {
+                    Text(
+                        text = year,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+                if (rating != null) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(spacing.xxs),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = HomeIcons.Star,
+                            contentDescription = null,
+                            tint = DriftTheme.extended.ratingStar,
+                            modifier = Modifier.size(dimensions.homeRatingIconSize),
+                        )
+                        Text(
+                            text = rating,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun posterWidthFor(shape: PosterShape): Dp {
+    val dimensions = DriftTheme.dimensions
+    return when (shape) {
+        PosterShape.POSTER -> dimensions.posterCardWidth
+        PosterShape.SQUARE -> dimensions.posterSquareWidth
+        PosterShape.LANDSCAPE -> dimensions.posterLandscapeWidth
+    }
+}
+
+internal fun extractReleaseYear(releaseInfo: String?): String? =
+    releaseInfo
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+        ?.let { YEAR_REGEX.find(it)?.groupValues?.getOrNull(1) }

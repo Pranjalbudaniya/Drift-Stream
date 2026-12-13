@@ -35,13 +35,20 @@ fun Shell(
     navigator: Navigator,
     onSettingsEvent: (SettingsEvent) -> Unit,
     modifier: Modifier = Modifier,
+    homeContent: @Composable (onOpenDetail: (type: String, id: String, name: String) -> Unit) -> Unit = {
+        PlaceholderScreen(destination = Destination.HOME)
+    },
     addonsContent: @Composable (onTextInputFocusChange: (Boolean) -> Unit) -> Unit = {
         PlaceholderScreen(destination = Destination.ADDONS)
     },
 ) {
     val stack by navigator.stack.collectAsState()
     val currentRoute = stack.last()
-    val currentDestination = (currentRoute as Route.TopLevel).destination
+    val selectedDestination =
+        stack
+            .asReversed()
+            .firstNotNullOfOrNull { (it as? Route.TopLevel)?.destination }
+            ?: Destination.HOME
     val spec = remember(settings.navLayout) { shellSpec(settings.navLayout) }
     var searchQuery by remember { mutableStateOf("") }
     var searchFocused by remember { mutableStateOf(false) }
@@ -53,7 +60,7 @@ fun Shell(
     val layoutState =
         ShellLayoutState(
             destinations = spec.destinations,
-            selected = currentDestination,
+            selected = selectedDestination,
             searchQuery = searchQuery,
             searchFocusRequester = searchFocusRequester,
             compactSearchOpen = compactSearchOpen,
@@ -82,12 +89,15 @@ fun Shell(
                         onSearchFocusChange = { searchFocused = it },
                         onSearchFocusHandled = { pendingSearchFocus = false },
                     ) {
-                        ShellDestinationContent(
-                            destination = currentDestination,
+                        ShellRouteContent(
+                            route = currentRoute,
                             settings = settings,
                             onSettingsEvent = onSettingsEvent,
+                            homeContent = homeContent,
                             addonsContent = addonsContent,
                             onChildTextInputFocusChange = { childTextInputFocused = it },
+                            onOpenDetail = { type, id, name -> navigator.push(Route.Detail(type, id, name)) },
+                            onBack = { navigator.pop() },
                         )
                     }
                 }
@@ -109,12 +119,15 @@ fun Shell(
                         },
                         onSearchFocusHandled = { pendingSearchFocus = false },
                     ) {
-                        ShellDestinationContent(
-                            destination = currentDestination,
+                        ShellRouteContent(
+                            route = currentRoute,
                             settings = settings,
                             onSettingsEvent = onSettingsEvent,
+                            homeContent = homeContent,
                             addonsContent = addonsContent,
                             onChildTextInputFocusChange = { childTextInputFocused = it },
+                            onOpenDetail = { type, id, name -> navigator.push(Route.Detail(type, id, name)) },
+                            onBack = { navigator.pop() },
                         )
                     }
                 }
@@ -127,12 +140,15 @@ fun Shell(
                         onSearchFocusChange = { searchFocused = it },
                         onSearchFocusHandled = { pendingSearchFocus = false },
                     ) {
-                        ShellDestinationContent(
-                            destination = currentDestination,
+                        ShellRouteContent(
+                            route = currentRoute,
                             settings = settings,
                             onSettingsEvent = onSettingsEvent,
+                            homeContent = homeContent,
                             addonsContent = addonsContent,
                             onChildTextInputFocusChange = { childTextInputFocused = it },
+                            onOpenDetail = { type, id, name -> navigator.push(Route.Detail(type, id, name)) },
+                            onBack = { navigator.pop() },
                         )
                     }
                 }
@@ -142,19 +158,55 @@ fun Shell(
 }
 
 @Composable
+private fun ShellRouteContent(
+    route: Route,
+    settings: AppSettings,
+    onSettingsEvent: (SettingsEvent) -> Unit,
+    homeContent: @Composable (onOpenDetail: (type: String, id: String, name: String) -> Unit) -> Unit,
+    addonsContent: @Composable (onTextInputFocusChange: (Boolean) -> Unit) -> Unit,
+    onChildTextInputFocusChange: (Boolean) -> Unit,
+    onOpenDetail: (type: String, id: String, name: String) -> Unit,
+    onBack: () -> Unit,
+) {
+    when (route) {
+        is Route.TopLevel -> {
+            ShellDestinationContent(
+                destination = route.destination,
+                settings = settings,
+                onSettingsEvent = onSettingsEvent,
+                homeContent = homeContent,
+                addonsContent = addonsContent,
+                onChildTextInputFocusChange = onChildTextInputFocusChange,
+                onOpenDetail = onOpenDetail,
+            )
+        }
+
+        is Route.Detail -> {
+            DetailPlaceholderScreen(
+                name = route.name,
+                onBack = onBack,
+            )
+        }
+    }
+}
+
+@Composable
 private fun ShellDestinationContent(
     destination: Destination,
     settings: AppSettings,
     onSettingsEvent: (SettingsEvent) -> Unit,
+    homeContent: @Composable (onOpenDetail: (type: String, id: String, name: String) -> Unit) -> Unit,
     addonsContent: @Composable (onTextInputFocusChange: (Boolean) -> Unit) -> Unit,
     onChildTextInputFocusChange: (Boolean) -> Unit,
+    onOpenDetail: (type: String, id: String, name: String) -> Unit,
 ) {
     when (destination) {
+        Destination.HOME -> homeContent(onOpenDetail)
+
         Destination.SETTINGS -> SettingsScreen(settings = settings, onEvent = onSettingsEvent)
 
         Destination.ADDONS -> addonsContent(onChildTextInputFocusChange)
 
-        Destination.HOME,
         Destination.DISCOVER,
         Destination.LIBRARY,
         Destination.DOWNLOADS,

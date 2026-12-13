@@ -3,6 +3,7 @@ package com.drift.stream.di
 import com.drift.stream.core.AppInfo
 import com.drift.stream.data.remote.addon.AddonApi
 import com.drift.stream.data.remote.addon.AddonRemoteDataSource
+import com.drift.stream.data.remote.addon.HomeRowLoader
 import com.drift.stream.platform.ensureDataDir
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.serialization.json.Json
@@ -79,4 +80,5 @@ val networkModule =
                 dispatcher = get<CoroutineDispatcher>(DefaultDispatcher),
             )
         }
+        single { HomeRowLoader(remote = get()) }
     }

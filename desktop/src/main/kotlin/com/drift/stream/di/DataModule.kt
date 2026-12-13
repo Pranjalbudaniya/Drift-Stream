@@ -38,6 +38,7 @@ import com.drift.stream.domain.repository.ProfileRepository
 import com.drift.stream.domain.repository.ProgressRepository
 import com.drift.stream.domain.repository.SearchHistoryRepository
 import com.drift.stream.domain.repository.WatchlistRepository
+import com.drift.stream.domain.usecase.BuildHomeRows
 import com.drift.stream.domain.usecase.EnsureDefaultAddons
 import com.drift.stream.domain.usecase.RefreshAllAddons
 import com.drift.stream.platform.ensureDataDir
@@ -167,6 +168,7 @@ val dataModule =
         single<ContentPrefsRepository> { ContentPrefsRepositoryImpl(get(ContentPrefsDataStore)) }
         single { EnsureDefaultAddons(get(), get(), get()) }
         single { RefreshAllAddons(get()) }
+        single { BuildHomeRows() }
         single {
             DataBootstrap(
                 profileRepository = get(),

@@ -9,6 +9,8 @@ import com.drift.stream.data.settings.createAppSettingsDataStore
 import com.drift.stream.domain.settings.AppSettingsRepository
 import com.drift.stream.platform.ensureDataDir
 import com.drift.stream.presentation.addons.AddonManagerViewModel
+import com.drift.stream.presentation.home.HomeRepositories
+import com.drift.stream.presentation.home.HomeViewModel
 import com.drift.stream.presentation.settings.SettingsViewModel
 import com.drift.stream.presentation.theme.ThemeViewModel
 import kotlinx.coroutines.CoroutineDispatcher
@@ -44,4 +46,18 @@ val settingsModule =
         viewModel { ThemeViewModel(get()) }
         viewModel { SettingsViewModel(get()) }
         viewModel { AddonManagerViewModel(get(), get(), get(), get()) }
+        viewModel {
+            HomeViewModel(
+                repositories =
+                    HomeRepositories(
+                        addonRepository = get(),
+                        progressRepository = get(),
+                        contentPrefsRepository = get(),
+                        activeProfileProvider = get(),
+                    ),
+                ensureDefaultAddons = get(),
+                homeRowLoader = get(),
+                dispatcher = get<CoroutineDispatcher>(DefaultDispatcher),
+            )
+        }
     }

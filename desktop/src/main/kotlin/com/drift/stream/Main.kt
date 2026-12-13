@@ -14,6 +14,7 @@ import com.drift.stream.di.DefaultDispatcher
 import com.drift.stream.di.appModule
 import com.drift.stream.di.dataModule
 import com.drift.stream.di.dispatchersModule
+import com.drift.stream.di.imageModule
 import com.drift.stream.di.networkModule
 import com.drift.stream.di.settingsModule
 import com.drift.stream.domain.model.Outcome
@@ -58,7 +59,7 @@ fun main(args: Array<String>) {
             remember {
                 val koin =
                     startKoin {
-                        modules(dispatchersModule, appModule, settingsModule, dataModule, networkModule)
+                        modules(dispatchersModule, appModule, settingsModule, dataModule, networkModule, imageModule)
                     }.koin
                 launchStartupBootstrapAndSeeding(koin)
             }

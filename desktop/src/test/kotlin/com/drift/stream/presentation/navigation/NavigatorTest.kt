@@ -56,4 +56,34 @@ class NavigatorTest {
         assertEquals(Route.TopLevel(Destination.HOME), nav.current)
         assertEquals(1, nav.stack.value.size)
     }
+
+    @Test
+    fun NV5_pushDetail_tracksDetailRouteOnStack() {
+        val nav = Navigator()
+        val detail = Route.Detail(type = "movie", id = "tt0111161", name = "The Shawshank Redemption")
+        nav.push(detail)
+
+        assertEquals(detail, nav.current)
+        assertEquals(listOf(Route.TopLevel(Destination.HOME), detail), nav.stack.value)
+    }
+
+    @Test
+    fun NV6_popFromDetail_returnsToHome() {
+        val nav = Navigator()
+        nav.push(Route.Detail(type = "series", id = "tt0944947", name = "Game of Thrones"))
+
+        assertTrue(nav.pop())
+        assertEquals(Route.TopLevel(Destination.HOME), nav.current)
+        assertEquals(1, nav.stack.value.size)
+    }
+
+    @Test
+    fun NV7_navigateTopFromDetail_replacesStackWithTargetTopLevel() {
+        val nav = Navigator()
+        nav.push(Route.Detail(type = "movie", id = "tt1375666", name = "Inception"))
+
+        nav.navigateTop(Destination.HOME)
+        assertEquals(listOf(Route.TopLevel(Destination.HOME)), nav.stack.value)
+        assertEquals(Route.TopLevel(Destination.HOME), nav.current)
+    }
 }

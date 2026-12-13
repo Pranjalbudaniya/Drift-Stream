@@ -1,5 +1,6 @@
 package com.drift.stream.di
 
+import coil3.ImageLoader
 import com.drift.stream.data.bootstrap.DataBootstrap
 import com.drift.stream.data.local.db.DB_FILE_NAME
 import com.drift.stream.data.local.db.DB_SUBDIR
@@ -16,6 +17,7 @@ import com.drift.stream.data.local.db.dao.SearchHistoryDao
 import com.drift.stream.data.profile.ActiveProfileHolder
 import com.drift.stream.data.remote.addon.AddonApi
 import com.drift.stream.data.remote.addon.AddonRemoteDataSource
+import com.drift.stream.data.remote.addon.HomeRowLoader
 import com.drift.stream.domain.repository.ActiveProfileProvider
 import com.drift.stream.domain.repository.AddonRepository
 import com.drift.stream.domain.repository.AppStateRepository
@@ -28,6 +30,7 @@ import com.drift.stream.domain.repository.ProfileRepository
 import com.drift.stream.domain.repository.ProgressRepository
 import com.drift.stream.domain.repository.SearchHistoryRepository
 import com.drift.stream.domain.repository.WatchlistRepository
+import com.drift.stream.domain.usecase.BuildHomeRows
 import com.drift.stream.domain.usecase.EnsureDefaultAddons
 import com.drift.stream.domain.usecase.RefreshAllAddons
 import com.drift.stream.platform.ClipboardWriter
@@ -75,7 +78,7 @@ class DataModuleTest {
 
             val koin =
                 startKoin {
-                    modules(dispatchersModule, appModule, settingsModule, dataModule, networkModule)
+                    modules(dispatchersModule, appModule, settingsModule, dataModule, networkModule, imageModule)
                 }.koin
 
             resolveAllDataDefinitions(koin)
@@ -115,6 +118,7 @@ class DataModuleTest {
         assertNotNull(koin.get<ContentPrefsRepository>())
         assertNotNull(koin.get<EnsureDefaultAddons>())
         assertNotNull(koin.get<RefreshAllAddons>())
+        assertNotNull(koin.get<BuildHomeRows>())
         assertNotNull(koin.get<UrlOpener>())
         assertNotNull(koin.get<ClipboardWriter>())
     }
@@ -125,5 +129,10 @@ class DataModuleTest {
         assertNotNull(koin.get<Retrofit>())
         assertNotNull(koin.get<AddonApi>())
         assertNotNull(koin.get<AddonRemoteDataSource>())
+        assertNotNull(koin.get<HomeRowLoader>())
+        val loader = koin.get<ImageLoader>()
+        assertNotNull(loader)
+        assertNotNull(loader.memoryCache)
+        assertEquals(IMAGE_DISK_CACHE_MAX_BYTES, loader.diskCache?.maxSize)
     }
 }

@@ -11,11 +11,12 @@ import com.drift.stream.domain.model.EpisodeRef
 import com.drift.stream.domain.model.WatchProgress
 import com.drift.stream.domain.repository.ActiveProfileProvider
 import com.drift.stream.domain.repository.ProgressRepository
+import com.drift.stream.domain.usecase.ContinueWatchingRules
 import com.drift.stream.domain.usecase.ProgressRules
-import com.drift.stream.domain.usecase.buildContinueWatching
 import com.drift.stream.domain.usecase.progressVideoId
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -27,7 +28,10 @@ class ProgressRepositoryImpl(
     private val transactionRunner: TransactionRunner,
     private val activeProfile: ActiveProfileProvider,
     private val ioDispatcher: CoroutineDispatcher,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : ProgressRepository {
+    private val continueWatchingRules: ContinueWatchingRules = ContinueWatchingRules()
+
     override suspend fun get(key: String): WatchProgress? =
         withContext(ioDispatcher) {
             dao.get(activeProfile.requireId(), key)?.toDomain()
@@ -41,8 +45,9 @@ class ProgressRepositoryImpl(
     override fun observeContinueWatching(): Flow<List<ContinueWatchingItem>> =
         activeProfile
             .scopedFlow { profileId ->
-                dao.observeContinueRows(profileId).map(::buildContinueWatching)
-            }.flowOn(ioDispatcher)
+                dao.observeContinueRows(profileId).map { continueWatchingRules(it, clock()) }
+            }.distinctUntilChanged()
+            .flowOn(ioDispatcher)
 
     override suspend fun removeFromContinueWatching(metaId: String): Unit = clearInProgress(metaId)
 

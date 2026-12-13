@@ -88,12 +88,12 @@ class RepositoryTest {
                 val guestId = env.bootstrapOwnerAndGuest()
                 env.activeProfile.setActive(1L)
                 env.library.setStatus(LibraryMetaSnapshot("tt100", "movie", "Owner Movie"), ListStatus.PLAN_TO_WATCH)
-                env.progress.upsert(inProgress("tt100", "Owner Episode", positionMs = 15_000L, updatedAt = 100L))
+                env.progress.upsert(inProgress("tt100", "Owner Episode", positionMs = 90_000L, updatedAt = 100L))
                 assertTrue(env.addons.install("https://addon-one.example") is Outcome.Success)
 
                 env.activeProfile.setActive(guestId)
                 env.library.setStatus(LibraryMetaSnapshot("tt200", "series", "Guest Series"), ListStatus.COMPLETED)
-                env.progress.upsert(inProgress("tt200", "Guest Ep", positionMs = 25_000L, updatedAt = 200L))
+                env.progress.upsert(inProgress("tt200", "Guest Ep", positionMs = 120_000L, updatedAt = 200L))
                 assertTrue(env.addons.install("https://addon-two.example") is Outcome.Success)
 
                 assertEquals(mapOf("tt200" to ListStatus.COMPLETED), env.library.observeListStatuses().first())

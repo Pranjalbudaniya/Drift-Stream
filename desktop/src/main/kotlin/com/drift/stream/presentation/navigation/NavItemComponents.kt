@@ -42,12 +42,16 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import com.drift.stream.presentation.theme.DriftTheme
+import com.drift.stream.presentation.theme.LocalInputModality
+import com.drift.stream.presentation.theme.focusRingVisible
 import com.drift.stream.presentation.theme.tokens.icons.DriftLogoTile
 import com.drift.stream.presentation.theme.tokens.icons.NavIcons
 import com.drift.stream.resources.Res
@@ -81,14 +85,25 @@ fun Destination.icon(): ImageVector =
         Destination.SETTINGS -> NavIcons.Settings
     }
 
+internal val FocusRingVisible = SemanticsPropertyKey<Boolean>("FocusRingVisible")
+private var SemanticsPropertyReceiver.focusRingVisible by FocusRingVisible
+
 @Composable
 fun Modifier.driftFocusRing(
     focused: Boolean,
     shape: Shape,
+    textInput: Boolean = false,
 ): Modifier {
+    val visible =
+        focusRingVisible(
+            focused = focused,
+            textInput = textInput,
+            keyboardActive = LocalInputModality.current.keyboardActive,
+        )
     val dimensions = DriftTheme.dimensions
-    val ringColor = if (focused) MaterialTheme.colorScheme.primary else Color.Transparent
-    return border(width = dimensions.focusRingWidth, color = ringColor, shape = shape)
+    val ringColor = if (visible) MaterialTheme.colorScheme.primary else Color.Transparent
+    return semantics { focusRingVisible = visible }
+        .border(width = dimensions.focusRingWidth, color = ringColor, shape = shape)
         .padding(dimensions.focusRingOffset)
 }
 
@@ -240,14 +255,15 @@ fun IconRailNavItem(
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
     val isHovered by interactionSource.collectIsHoveredAsState()
-    val showLabel = isHovered || isFocused
+    val keyboardFocusVisible = isFocused && LocalInputModality.current.keyboardActive
+    val showLabel = isHovered || keyboardFocusVisible
     val dimensions = DriftTheme.dimensions
     val spacing = DriftTheme.spacing
     val pillColor =
         if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
     val iconTint = navContentColor(selected = selected, hovered = isHovered)
     val labelColor =
-        if (selected || isHovered || isFocused) {
+        if (selected || isHovered || keyboardFocusVisible) {
             MaterialTheme.colorScheme.onSurface
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant

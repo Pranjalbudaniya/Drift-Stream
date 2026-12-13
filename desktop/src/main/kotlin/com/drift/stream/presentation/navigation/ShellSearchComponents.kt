@@ -56,7 +56,7 @@ fun ShellSearchField(
         }
     }
 
-    Box(modifier = modifier.driftFocusRing(focused = isFocused, shape = shape)) {
+    Box(modifier = modifier.driftFocusRing(focused = isFocused, shape = shape, textInput = true)) {
         OutlinedTextField(
             value = query,
             onValueChange = onQueryChange,

@@ -75,6 +75,8 @@ internal fun HomeRowView(
     modifier: Modifier = Modifier,
     posterMarks: Map<String, PosterMark> = emptyMap(),
     watchlistIds: Set<String> = emptySet(),
+    onToggleWatchlist: (MetaPreview) -> Unit = {},
+    onContextMenuOpen: () -> Unit = {},
 ) {
     val status = row.status
     if (status is RowStatus.Loaded && status.items.isEmpty()) return
@@ -126,6 +128,16 @@ internal fun HomeRowView(
                         val item = status.items[index]
                         onOpenDetail(item.type, item.id, item.name)
                     },
+                    cardMenuActions = { index ->
+                        val item = status.items[index]
+                        PosterMenuActions(
+                            inWatchlist = item.id in watchlistIds,
+                            onPlay = { onOpenDetail(item.type, item.id, item.name) },
+                            onDetails = { onOpenDetail(item.type, item.id, item.name) },
+                            onToggleWatchlist = { onToggleWatchlist(item) },
+                        )
+                    },
+                    onContextMenuOpen = onContextMenuOpen,
                 )
             }
 
@@ -149,6 +161,8 @@ internal fun HorizontalPosterCarousel(
     showPagingButtons: Boolean,
     onCardClick: (Int) -> Unit,
     cardAccessibilityDescription: (Int) -> String? = { null },
+    cardMenuActions: (Int) -> PosterMenuActions? = { null },
+    onContextMenuOpen: () -> Unit = {},
 ) {
     val spacing = DriftTheme.spacing
     val scope = rememberCoroutineScope()
@@ -182,6 +196,8 @@ internal fun HorizontalPosterCarousel(
                     index = index,
                     focusController = focusController,
                     cardAccessibilityDescription = cardAccessibilityDescription(index),
+                    menuActions = cardMenuActions(index),
+                    onContextMenuOpen = onContextMenuOpen,
                 )
             }
         }

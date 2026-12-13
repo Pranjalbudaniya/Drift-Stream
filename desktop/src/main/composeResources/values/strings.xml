@@ -141,4 +141,18 @@
     <string name="poster_mark_watched">Watched</string>
     <string name="poster_mark_watching">Watching</string>
     <string name="poster_mark_watchlist">In watchlist</string>
+    <string name="poster_action_play">Play</string>
+    <string name="poster_action_details">Details</string>
+    <string name="poster_action_add_watchlist">Add to watchlist</string>
+    <string name="poster_action_remove_watchlist">Remove from watchlist</string>
+    <string name="poster_action_remove_continue">Remove from Continue watching</string>
+    <string name="list_status_plan_to_watch">Plan to watch</string>
+    <string name="list_status_watching">Watching</string>
+    <string name="list_status_completed">Completed</string>
+    <string name="list_status_on_hold">On hold</string>
+    <string name="list_status_dropped">Dropped</string>
+    <string name="watchlist_remove_confirm_title">Remove from watchlist?</string>
+    <string name="watchlist_remove_confirm_body">Remove from watchlist? It is marked %1$s.</string>
+    <string name="watchlist_remove_confirm_button">Remove</string>
+    <string name="watchlist_remove_cancel_button">Cancel</string>
 </resources>

@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import com.drift.stream.domain.model.ContinueKind
 import com.drift.stream.domain.model.ContinueWatchingItem
+import com.drift.stream.domain.model.MetaPreview
 import com.drift.stream.domain.model.PosterMark
 import com.drift.stream.domain.model.PosterShape
 import com.drift.stream.domain.model.canRemove
@@ -53,6 +54,9 @@ internal fun ContinueWatchingRow(
     modifier: Modifier = Modifier,
     posterMarks: Map<String, PosterMark> = emptyMap(),
     watchlistIds: Set<String> = emptySet(),
+    metaById: Map<String, MetaPreview> = emptyMap(),
+    onToggleWatchlist: (MetaPreview) -> Unit = {},
+    onContextMenuOpen: () -> Unit = {},
 ) {
     if (items.isEmpty()) return
 
@@ -132,9 +136,36 @@ internal fun ContinueWatchingRow(
                 onOpenDetail(item.type, item.metaId, item.name)
             },
             cardAccessibilityDescription = { index -> cardDescriptions[index] },
+            cardMenuActions = { index ->
+                val item = items[index]
+                val resolvedMeta = metaById[item.metaId] ?: item.toMetaPreview()
+                PosterMenuActions(
+                    inWatchlist = item.metaId in watchlistIds,
+                    onPlay = { onOpenDetail(item.type, item.metaId, item.name) },
+                    onDetails = { onOpenDetail(item.type, item.metaId, item.name) },
+                    onToggleWatchlist = { onToggleWatchlist(resolvedMeta) },
+                    onRemoveContinue = if (item.canRemove) ({ onRemove(item.metaId) }) else null,
+                )
+            },
+            onContextMenuOpen = onContextMenuOpen,
         )
     }
 }
+
+internal fun ContinueWatchingItem.toMetaPreview(): MetaPreview =
+    MetaPreview(
+        id = metaId,
+        type = type,
+        name = name,
+        poster = poster,
+        posterShape = PosterShape.POSTER,
+        background = null,
+        logo = null,
+        description = null,
+        releaseInfo = null,
+        imdbRating = null,
+        genres = emptyList(),
+    )
 
 private fun continueSubtitle(
     item: ContinueWatchingItem,

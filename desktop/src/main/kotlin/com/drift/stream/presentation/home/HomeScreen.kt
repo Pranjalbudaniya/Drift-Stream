@@ -151,6 +151,16 @@ fun HomeScreen(
             }
         }
     }
+
+    val confirmRemoveItem = uiState.confirmRemoveItem
+    if (confirmRemoveItem != null) {
+        val (item, status) = confirmRemoveItem
+        WatchlistRemoveConfirmDialog(
+            status = status,
+            onConfirm = { onEvent(HomeEvent.ConfirmRemoveWatchlist(item)) },
+            onDismiss = { onEvent(HomeEvent.DismissRemoveDialog) },
+        )
+    }
 }
 
 @Composable
@@ -225,6 +235,17 @@ private fun HomeRowsColumn(
     modifier: Modifier = Modifier,
 ) {
     val spacing = DriftTheme.spacing
+    val metaById =
+        remember(uiState.rows) {
+            buildMap {
+                for (row in uiState.rows) {
+                    val loaded = row.status as? RowStatus.Loaded ?: continue
+                    for (item in loaded.items) {
+                        putIfAbsent(item.id, item)
+                    }
+                }
+            }
+        }
 
     LazyColumn(
         state = columnState,
@@ -241,6 +262,8 @@ private fun HomeRowsColumn(
                     onRemove = { metaId -> onEvent(HomeEvent.RemoveContinue(metaId)) },
                     posterMarks = uiState.posterMarks,
                     watchlistIds = uiState.watchlistIds,
+                    metaById = metaById,
+                    onToggleWatchlist = { item -> onEvent(HomeEvent.ToggleWatchlist(item)) },
                 )
             }
         }
@@ -257,6 +280,7 @@ private fun HomeRowsColumn(
                 onOpenDetail = onOpenDetail,
                 posterMarks = uiState.posterMarks,
                 watchlistIds = uiState.watchlistIds,
+                onToggleWatchlist = { item -> onEvent(HomeEvent.ToggleWatchlist(item)) },
             )
         }
     }

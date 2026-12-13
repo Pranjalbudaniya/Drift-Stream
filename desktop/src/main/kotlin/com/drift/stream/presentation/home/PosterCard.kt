@@ -23,11 +23,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -36,8 +39,13 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.pointer.PointerButton
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -60,6 +68,14 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val REMOVE_SURFACE_ALPHA = 0.85f
 private val YEAR_REGEX = Regex("""\b(\d{4})\b""")
+
+data class PosterMenuActions(
+    val inWatchlist: Boolean,
+    val onPlay: () -> Unit,
+    val onDetails: () -> Unit,
+    val onToggleWatchlist: () -> Unit,
+    val onRemoveContinue: (() -> Unit)? = null,
+)
 
 data class PosterCardModel(
     val id: String,
@@ -85,6 +101,8 @@ fun PosterCard(
     index: Int = 0,
     focusController: HomeFocusController? = null,
     cardAccessibilityDescription: String? = null,
+    menuActions: PosterMenuActions? = null,
+    onContextMenuOpen: () -> Unit = {},
 ) {
     val dimensions = DriftTheme.dimensions
     val spacing = DriftTheme.spacing
@@ -93,11 +111,19 @@ fun PosterCard(
     val hoverSource = remember { MutableInteractionSource() }
     val isHovered by hoverSource.collectIsHoveredAsState()
     var isFocused by remember { mutableStateOf(false) }
+    var menuExpanded by remember { mutableStateOf(false) }
+    var restoreFocusTick by remember { mutableIntStateOf(0) }
     val keyboardActive = LocalInputModality.current.keyboardActive
     val localRequester =
         remember(rowKey, index, focusController) {
             focusController?.requesterFor(rowKey, index) ?: FocusRequester()
         }
+
+    LaunchedEffect(restoreFocusTick) {
+        if (restoreFocusTick > 0) {
+            localRequester.requestFocus()
+        }
+    }
 
     if (focusController != null) {
         DisposableEffect(focusController, rowKey, index) {
@@ -131,6 +157,20 @@ fun PosterCard(
                     index = index,
                     onActivate = onClick,
                     onDelete = model.onRemove,
+                ).onPreviewKeyEvent { event ->
+                    if (menuActions != null && event.isContextMenuShortcut()) {
+                        onContextMenuOpen()
+                        menuExpanded = true
+                        true
+                    } else {
+                        false
+                    }
+                }.posterContextMenuTrigger(
+                    enabled = menuActions != null,
+                    onOpen = {
+                        onContextMenuOpen()
+                        menuExpanded = true
+                    },
                 ).driftFocusRing(focused = isFocused, shape = posterShape)
                 .pointerHoverIcon(PointerIcon.Hand)
                 .clickable(
@@ -166,6 +206,17 @@ fun PosterCard(
             year = year,
             rating = rating,
         )
+        if (menuActions != null) {
+            PosterContextMenu(
+                expanded = menuExpanded,
+                actions = menuActions,
+                onDismiss = {
+                    menuExpanded = false
+                    restoreFocusTick++
+                },
+                onCloseAfterAction = { menuExpanded = false },
+            )
+        }
     }
 }
 
@@ -379,3 +430,22 @@ internal fun extractReleaseYear(releaseInfo: String?): String? =
         ?.trim()
         ?.takeIf { it.isNotEmpty() }
         ?.let { YEAR_REGEX.find(it)?.groupValues?.getOrNull(1) }
+
+@OptIn(ExperimentalComposeUiApi::class)
+private fun Modifier.posterContextMenuTrigger(
+    enabled: Boolean,
+    onOpen: () -> Unit,
+): Modifier {
+    if (!enabled) return this
+    return pointerInput(onOpen) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Main)
+                if (event.type == PointerEventType.Press && event.button == PointerButton.Secondary) {
+                    event.changes.forEach { it.consume() }
+                    onOpen()
+                }
+            }
+        }
+    }
+}

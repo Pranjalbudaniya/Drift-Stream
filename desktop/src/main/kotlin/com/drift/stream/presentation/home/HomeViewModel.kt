@@ -6,14 +6,18 @@ import com.drift.stream.data.remote.addon.HomeRowLoader
 import com.drift.stream.domain.model.AppError
 import com.drift.stream.domain.model.ContinueWatchingItem
 import com.drift.stream.domain.model.HomeRowSpec
+import com.drift.stream.domain.model.ListStatus
 import com.drift.stream.domain.model.MetaPreview
 import com.drift.stream.domain.model.Outcome
+import com.drift.stream.domain.model.toLibrarySnapshot
 import com.drift.stream.domain.repository.ActiveProfileProvider
 import com.drift.stream.domain.repository.AddonRepository
 import com.drift.stream.domain.repository.ContentPrefsRepository
+import com.drift.stream.domain.repository.LibraryRepository
 import com.drift.stream.domain.repository.ProgressRepository
 import com.drift.stream.domain.usecase.BuildHomeRows
 import com.drift.stream.domain.usecase.EnsureDefaultAddons
+import com.drift.stream.domain.usecase.buildPosterMarks
 import com.drift.stream.domain.usecase.isAdultContent
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
@@ -36,6 +40,7 @@ private const val OFFLINE_FAILURE_THRESHOLD = 2
 
 data class HomeRepositories(
     val addonRepository: AddonRepository,
+    val libraryRepository: LibraryRepository,
     val progressRepository: ProgressRepository,
     val contentPrefsRepository: ContentPrefsRepository,
     val activeProfileProvider: ActiveProfileProvider,
@@ -55,6 +60,9 @@ class HomeViewModel(
     val continueWatching: List<ContinueWatchingItem>
         get() = _uiState.value.continueWatching
 
+    val watchlistIds: Set<String>
+        get() = _uiState.value.watchlistIds
+
     private val _effects = MutableSharedFlow<HomeEffect>()
     val effects: SharedFlow<HomeEffect> = _effects.asSharedFlow()
 
@@ -66,6 +74,8 @@ class HomeViewModel(
     private var seedFailed = false
     private var isRefreshing = false
     private var isFamilyMode = true
+    private var listStatusesMap = emptyMap<String, ListStatus>()
+    private var watchedMovieIdsSet = emptySet<String>()
 
     init {
         observeActiveProfile()
@@ -86,11 +96,41 @@ class HomeViewModel(
                 runSeed()
             }
 
+            is HomeEvent.ToggleWatchlist -> {
+                onToggleWatchlist(event.item)
+            }
+
+            is HomeEvent.ConfirmRemoveWatchlist -> {
+                _uiState.update { it.copy(confirmRemoveItem = null) }
+                viewModelScope.launch {
+                    repositories.libraryRepository.setStatus(event.item.toLibrarySnapshot(), null)
+                }
+            }
+
+            is HomeEvent.DismissRemoveDialog -> {
+                _uiState.update { it.copy(confirmRemoveItem = null) }
+            }
+
             is HomeEvent.RemoveContinue -> {
                 viewModelScope.launch {
                     repositories.progressRepository.removeFromContinueWatching(event.metaId)
                 }
             }
+        }
+    }
+
+    private fun onToggleWatchlist(item: MetaPreview) {
+        val currentStatus = listStatusesMap[item.id]
+        if (currentStatus == null) {
+            viewModelScope.launch {
+                repositories.libraryRepository.setStatus(item.toLibrarySnapshot(), ListStatus.PLAN_TO_WATCH)
+            }
+        } else if (currentStatus == ListStatus.PLAN_TO_WATCH) {
+            viewModelScope.launch {
+                repositories.libraryRepository.setStatus(item.toLibrarySnapshot(), null)
+            }
+        } else {
+            _uiState.update { it.copy(confirmRemoveItem = item to currentStatus) }
         }
     }
 
@@ -112,6 +152,18 @@ class HomeViewModel(
         viewModelScope.launch {
             repositories.contentPrefsRepository.familyMode.collectLatest { enabled ->
                 isFamilyMode = enabled
+                recomputeUiState()
+            }
+        }
+        viewModelScope.launch {
+            repositories.libraryRepository.observeListStatuses().collectLatest { statuses ->
+                listStatusesMap = statuses
+                recomputeUiState()
+            }
+        }
+        viewModelScope.launch {
+            repositories.progressRepository.observeWatchedMovieIds().collectLatest { ids ->
+                watchedMovieIdsSet = ids
                 recomputeUiState()
             }
         }
@@ -233,10 +285,14 @@ class HomeViewModel(
             }
         val anyLoading = filteredRows.any { it.status is RowStatus.Loading }
         val offline = networkFailures >= OFFLINE_FAILURE_THRESHOLD && !anyLoading
+        val posterMarks = buildPosterMarks(listStatusesMap, watchedMovieIdsSet)
 
         _uiState.update {
             it.copy(
                 rows = filteredRows,
+                watchlistIds = listStatusesMap.keys,
+                listStatuses = listStatusesMap,
+                posterMarks = posterMarks,
                 hasAddons = hasAddons,
                 hasCatalogRows = currentSpecs.isNotEmpty(),
                 seedFailed = seedFailed,

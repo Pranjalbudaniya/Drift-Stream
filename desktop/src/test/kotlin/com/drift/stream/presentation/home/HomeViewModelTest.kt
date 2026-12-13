@@ -12,14 +12,22 @@ import com.drift.stream.domain.model.CatalogSpec
 import com.drift.stream.domain.model.ContinueWatchingItem
 import com.drift.stream.domain.model.EpisodeProgress
 import com.drift.stream.domain.model.EpisodeRef
+import com.drift.stream.domain.model.LibraryItem
+import com.drift.stream.domain.model.LibraryMetaSnapshot
+import com.drift.stream.domain.model.ListStatus
 import com.drift.stream.domain.model.ManifestHints
 import com.drift.stream.domain.model.MetaPreview
 import com.drift.stream.domain.model.Outcome
+import com.drift.stream.domain.model.PosterMark
 import com.drift.stream.domain.model.PosterShape
+import com.drift.stream.domain.model.ProgressTarget
 import com.drift.stream.domain.model.WatchProgress
+import com.drift.stream.domain.model.WatchlistEntry
+import com.drift.stream.domain.model.toLibrarySnapshot
 import com.drift.stream.domain.repository.ActiveProfileProvider
 import com.drift.stream.domain.repository.AddonRepository
 import com.drift.stream.domain.repository.AppStateRepository
+import com.drift.stream.domain.repository.LibraryRepository
 import com.drift.stream.domain.repository.ProgressRepository
 import com.drift.stream.domain.usecase.EnsureDefaultAddons
 import com.drift.stream.testutil.FakeContentPrefsRepository
@@ -65,6 +73,7 @@ class HomeViewModelTest {
     private lateinit var addonRepository: FakeHomeAddonRepository
     private lateinit var appStateRepository: FakeHomeAppStateRepository
     private lateinit var activeProfileProvider: FakeHomeActiveProfileProvider
+    private lateinit var libraryRepository: FakeHomeLibraryRepository
     private lateinit var progressRepository: FakeHomeProgressRepository
     private lateinit var contentPrefsRepository: FakeContentPrefsRepository
     private lateinit var catalogApi: FakeHomeCatalogApi
@@ -76,6 +85,7 @@ class HomeViewModelTest {
         addonRepository = FakeHomeAddonRepository()
         appStateRepository = FakeHomeAppStateRepository()
         activeProfileProvider = FakeHomeActiveProfileProvider(1L)
+        libraryRepository = FakeHomeLibraryRepository()
         progressRepository = FakeHomeProgressRepository()
         contentPrefsRepository = FakeContentPrefsRepository(initialFamilyMode = true)
         catalogApi = FakeHomeCatalogApi()
@@ -97,6 +107,7 @@ class HomeViewModelTest {
             repositories =
                 HomeRepositories(
                     addonRepository = addonRepository,
+                    libraryRepository = libraryRepository,
                     progressRepository = progressRepository,
                     contentPrefsRepository = contentPrefsRepository,
                     activeProfileProvider = activeProfileProvider,
@@ -437,6 +448,120 @@ class HomeViewModelTest {
             assertEquals(listOf(itemB, itemA), viewModel.uiState.value.continueWatching)
         }
 
+    @Test
+    fun hero_tick_addsAsPlanToWatch() =
+        runTest(testDispatcher) {
+            val viewModel = createViewModel()
+            val item = createMetaPreview("tt1", "Test")
+
+            viewModel.onEvent(HomeEvent.ToggleWatchlist(item))
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf(item.toLibrarySnapshot() to ListStatus.PLAN_TO_WATCH),
+                libraryRepository.setStatusCalls,
+            )
+        }
+
+    @Test
+    fun tick_onWatchingTitle_asksForConfirmationAndCancelChangesNothing() =
+        runTest(testDispatcher) {
+            val viewModel = createViewModel()
+            val item = createMetaPreview("tt1", "Test")
+
+            libraryRepository.listStatusesFlow.value = mapOf("tt1" to ListStatus.WATCHING)
+            advanceUntilIdle()
+
+            viewModel.onEvent(HomeEvent.ToggleWatchlist(item))
+            advanceUntilIdle()
+
+            assertEquals(item to ListStatus.WATCHING, viewModel.uiState.value.confirmRemoveItem)
+            assertTrue(libraryRepository.setStatusCalls.isEmpty())
+
+            viewModel.onEvent(HomeEvent.DismissRemoveDialog)
+            advanceUntilIdle()
+
+            assertEquals(null, viewModel.uiState.value.confirmRemoveItem)
+            assertTrue(libraryRepository.setStatusCalls.isEmpty())
+        }
+
+    @Test
+    fun posterMarks_followsFlows() =
+        runTest(testDispatcher) {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            libraryRepository.listStatusesFlow.value =
+                mapOf("s1" to ListStatus.COMPLETED, "s2" to ListStatus.WATCHING)
+            progressRepository.watchedMovieIdsFlow.value = setOf("m1")
+            advanceUntilIdle()
+
+            val marks = viewModel.uiState.value.posterMarks
+            assertEquals(PosterMark.WATCHED, marks["s1"])
+            assertEquals(PosterMark.WATCHING, marks["s2"])
+            assertEquals(PosterMark.WATCHED, marks["m1"])
+        }
+
+    @Test
+    fun WL1_toggleWatchlist_whenAbsent_setsPlanToWatchAndUpdatesState() =
+        runTest(testDispatcher) {
+            val viewModel = createViewModel()
+            val item = createMetaPreview("m10", "Arrival")
+            advanceUntilIdle()
+
+            viewModel.onEvent(HomeEvent.ToggleWatchlist(item))
+            advanceUntilIdle()
+
+            assertEquals(
+                listOf(item.toLibrarySnapshot() to ListStatus.PLAN_TO_WATCH),
+                libraryRepository.setStatusCalls,
+            )
+            assertEquals(setOf("m10"), viewModel.uiState.value.watchlistIds)
+            assertEquals(setOf("m10"), viewModel.watchlistIds)
+            assertEquals(mapOf("m10" to ListStatus.PLAN_TO_WATCH), viewModel.uiState.value.listStatuses)
+        }
+
+    @Test
+    fun WL2_toggleWatchlist_whenPlanToWatch_removesWithoutQuestion() =
+        runTest(testDispatcher) {
+            val viewModel = createViewModel()
+            val item = createMetaPreview("m11", "Inception")
+            libraryRepository.listStatusesFlow.value = mapOf("m11" to ListStatus.PLAN_TO_WATCH)
+            advanceUntilIdle()
+
+            viewModel.onEvent(HomeEvent.ToggleWatchlist(item))
+            advanceUntilIdle()
+
+            assertEquals(null, viewModel.uiState.value.confirmRemoveItem)
+            assertEquals(listOf(item.toLibrarySnapshot() to null), libraryRepository.setStatusCalls)
+            assertTrue(
+                viewModel.uiState.value.watchlistIds
+                    .isEmpty(),
+            )
+        }
+
+    @Test
+    fun WL3_posterMarks_combineStatusesAndWatchedMovies_completedAndWatchedGiveWatched() =
+        runTest(testDispatcher) {
+            val viewModel = createViewModel()
+            advanceUntilIdle()
+
+            libraryRepository.listStatusesFlow.value =
+                mapOf(
+                    "c1" to ListStatus.COMPLETED,
+                    "w1" to ListStatus.WATCHING,
+                    "p1" to ListStatus.PLAN_TO_WATCH,
+                )
+            progressRepository.watchedMovieIdsFlow.value = setOf("mv1", "w1")
+            advanceUntilIdle()
+
+            val marks = viewModel.uiState.value.posterMarks
+            assertEquals(PosterMark.WATCHED, marks["c1"])
+            assertEquals(PosterMark.WATCHED, marks["mv1"])
+            assertEquals(PosterMark.WATCHED, marks["w1"])
+            assertEquals(null, marks["p1"])
+        }
+
     private fun createAddon(
         name: String,
         type: String,
@@ -602,8 +727,41 @@ private class FakeHomeActiveProfileProvider(
     }
 }
 
+private class FakeHomeLibraryRepository : LibraryRepository {
+    val listStatusesFlow = MutableStateFlow<Map<String, ListStatus>>(emptyMap())
+    val setStatusCalls = mutableListOf<Pair<LibraryMetaSnapshot, ListStatus?>>()
+
+    override fun observeListStatuses(): Flow<Map<String, ListStatus>> = listStatusesFlow.asStateFlow()
+
+    override fun observeWatchlist(): Flow<List<WatchlistEntry>> = MutableStateFlow(emptyList())
+
+    override suspend fun getItem(metaId: String): LibraryItem? = null
+
+    override suspend fun setStatus(
+        snapshot: LibraryMetaSnapshot,
+        status: ListStatus?,
+    ) {
+        setStatusCalls.add(snapshot to status)
+        val updated = listStatusesFlow.value.toMutableMap()
+        if (status == null) {
+            updated.remove(snapshot.id)
+        } else {
+            updated[snapshot.id] = status
+        }
+        listStatusesFlow.value = updated
+    }
+
+    override suspend fun ensureSnapshot(target: ProgressTarget) = Unit
+
+    override suspend fun setStatusById(
+        metaId: String,
+        status: ListStatus?,
+    ) = Unit
+}
+
 private class FakeHomeProgressRepository : ProgressRepository {
     val continueWatchingFlow = MutableStateFlow<List<ContinueWatchingItem>>(emptyList())
+    val watchedMovieIdsFlow = MutableStateFlow<Set<String>>(emptySet())
     val removedMetaIds = mutableListOf<String>()
 
     override suspend fun get(key: String): WatchProgress? = null
@@ -635,7 +793,7 @@ private class FakeHomeProgressRepository : ProgressRepository {
 
     override suspend fun clearInProgress(metaId: String) = Unit
 
-    override fun observeWatchedMovieIds(): Flow<Set<String>> = MutableStateFlow(emptySet())
+    override fun observeWatchedMovieIds(): Flow<Set<String>> = watchedMovieIdsFlow.asStateFlow()
 }
 
 private class FakeHomeCatalogApi : AddonApi {

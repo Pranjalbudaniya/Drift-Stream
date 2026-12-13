@@ -51,6 +51,7 @@ val settingsModule =
                 repositories =
                     HomeRepositories(
                         addonRepository = get(),
+                        libraryRepository = get(),
                         progressRepository = get(),
                         contentPrefsRepository = get(),
                         activeProfileProvider = get(),

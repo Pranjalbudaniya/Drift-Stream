@@ -2,7 +2,9 @@ package com.drift.stream.presentation.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -39,15 +41,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.key.isShiftPressed
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
-import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -68,7 +63,6 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 private const val SKELETON_COUNT = 8
-private val WHEEL_SCROLL_STEP_DP = 48.dp
 
 @Composable
 internal fun HomeRowView(
@@ -150,7 +144,10 @@ internal fun HorizontalPosterCarousel(
 ) {
     val spacing = DriftTheme.spacing
     val scope = rememberCoroutineScope()
-    val wheelStepPx = with(LocalDensity.current) { WHEEL_SCROLL_STEP_DP.toPx() }
+    val dragState =
+        rememberDraggableState { delta ->
+            listState.dispatchRawDelta(-delta)
+        }
 
     Box(modifier = Modifier.fillMaxWidth()) {
         LazyRow(
@@ -161,11 +158,10 @@ internal fun HorizontalPosterCarousel(
                 Modifier
                     .fillMaxWidth()
                     .focusGroup()
-                    .horizontalWheelScroll(
-                        listState = listState,
-                        wheelStepPx = wheelStepPx,
-                        onScrollBy = { deltaPx -> scope.launch { listState.scrollBy(deltaPx) } },
-                    ),
+                    .draggable(
+                        state = dragState,
+                        orientation = Orientation.Horizontal,
+                    ).rowScrollInput(listState),
         ) {
             itemsIndexed(
                 items = cards,
@@ -319,32 +315,6 @@ internal fun pageTargetIndex(
         (listState.firstVisibleItemIndex - step).coerceAtLeast(0)
     }
 }
-
-private fun Modifier.horizontalWheelScroll(
-    listState: LazyListState,
-    wheelStepPx: Float,
-    onScrollBy: (Float) -> Unit,
-): Modifier =
-    pointerInput(listState, wheelStepPx) {
-        awaitPointerEventScope {
-            while (true) {
-                val event = awaitPointerEvent(PointerEventPass.Initial)
-                if (event.type == PointerEventType.Scroll) {
-                    val delta = event.changes.firstOrNull()?.scrollDelta ?: Offset.Zero
-                    val horizontalDelta =
-                        when {
-                            delta.x != 0f -> delta.x
-                            event.keyboardModifiers.isShiftPressed && delta.y != 0f -> delta.y
-                            else -> 0f
-                        }
-                    if (horizontalDelta != 0f) {
-                        event.changes.forEach { it.consume() }
-                        onScrollBy(horizontalDelta * wheelStepPx)
-                    }
-                }
-            }
-        }
-    }
 
 private fun MetaPreview.toPosterCardModel(): PosterCardModel =
     PosterCardModel(

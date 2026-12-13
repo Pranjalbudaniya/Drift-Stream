@@ -121,7 +121,6 @@ fun PosterCard(
                     onActivate = onClick,
                     onDelete = model.onRemove,
                 ).driftFocusRing(focused = isFocused, shape = posterShape)
-                .clip(posterShape)
                 .pointerHoverIcon(PointerIcon.Hand)
                 .clickable(
                     interactionSource = hoverSource,

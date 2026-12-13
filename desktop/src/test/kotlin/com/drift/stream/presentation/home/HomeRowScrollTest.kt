@@ -5,18 +5,24 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.ScrollWheel
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import coil3.ColorImage
@@ -242,5 +248,109 @@ class HomeRowScrollTest {
             }
             waitForIdle()
             onNodeWithText("Film 1").assertIsDisplayed()
+        }
+
+    @Test
+    fun RS5_mouseDrag_movesRowAndDoesNotOpenDetail() =
+        runComposeUiTest {
+            val state = singleRowState()
+            var opened = 0
+            setContent {
+                val modality = remember { InputModality() }
+                CompositionLocalProvider(
+                    LocalInputModality provides modality,
+                    LocalPosterImageLoader provides fakeImageLoader,
+                ) {
+                    DriftTheme {
+                        Box(modifier = Modifier.size(800.dp, 500.dp).trackInputModality(modality)) {
+                            HomeScreen(
+                                uiState = state,
+                                onEvent = {},
+                                onOpenDetail = { _, _, _ -> opened++ },
+                            )
+                        }
+                    }
+                }
+            }
+
+            onNodeWithText("Film 1").assertIsDisplayed()
+            onNodeWithText("Film 3").performMouseInput {
+                moveTo(center)
+                press(MouseButton.Primary)
+                moveBy(Offset(-100f, 0f))
+                moveBy(Offset(-100f, 0f))
+                moveBy(Offset(-100f, 0f))
+                release(MouseButton.Primary)
+            }
+            waitForIdle()
+
+            assertEquals(0, opened)
+            assertTextNotDisplayed("Film 1")
+            onNodeWithText("Film 5").assertIsDisplayed()
+        }
+
+    @Test
+    fun RS6_clickWithoutDrag_opensDetail() =
+        runComposeUiTest {
+            val state = singleRowState()
+            val opened = mutableListOf<String>()
+            setContent {
+                val modality = remember { InputModality() }
+                CompositionLocalProvider(
+                    LocalInputModality provides modality,
+                    LocalPosterImageLoader provides fakeImageLoader,
+                ) {
+                    DriftTheme {
+                        Box(modifier = Modifier.size(800.dp, 500.dp).trackInputModality(modality)) {
+                            HomeScreen(
+                                uiState = state,
+                                onEvent = {},
+                                onOpenDetail = { _, id, _ -> opened.add(id) },
+                            )
+                        }
+                    }
+                }
+            }
+
+            onNodeWithText("Film 2").performClick()
+            waitForIdle()
+
+            assertEquals(listOf("m2"), opened)
+        }
+
+    @Test
+    fun RS7_pagingButtonsAndKeys_workAlongsideScrollAndDragModifiers() =
+        runComposeUiTest {
+            val state = singleRowState()
+            setContent {
+                val modality = remember { InputModality() }
+                CompositionLocalProvider(
+                    LocalInputModality provides modality,
+                    LocalPosterImageLoader provides fakeImageLoader,
+                ) {
+                    DriftTheme {
+                        Box(modifier = Modifier.size(800.dp, 500.dp).trackInputModality(modality)) {
+                            HomeScreen(uiState = state, onEvent = {}, onOpenDetail = { _, _, _ -> })
+                        }
+                    }
+                }
+            }
+
+            onNodeWithText("Film 1").performClick()
+            waitForIdle()
+            onRoot().performKeyInput { pressKey(Key.DirectionRight) }
+            waitForIdle()
+            onNodeWithText("Film 2").assertIsFocused()
+
+            onRoot().performKeyInput { pressKey(Key.MoveEnd) }
+            waitForIdle()
+            onNodeWithText("Film 15").assertIsDisplayed().assertIsFocused()
+
+            onNodeWithText("Popular - Movies").performMouseInput { moveTo(center) }
+            waitForIdle()
+            onNodeWithContentDescription("Previous items in Popular - Movies").assertIsDisplayed().performClick()
+            waitForIdle()
+            assertTextNotDisplayed("Film 15")
+            onNodeWithText("Film 9").assertIsDisplayed()
         }
 }

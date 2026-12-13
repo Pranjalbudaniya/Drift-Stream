@@ -2,6 +2,9 @@ package com.drift.stream.presentation.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -141,6 +144,10 @@ internal fun HorizontalPosterCarousel(
 ) {
     val spacing = DriftTheme.spacing
     val scope = rememberCoroutineScope()
+    val dragState =
+        rememberDraggableState { delta ->
+            listState.dispatchRawDelta(-delta)
+        }
 
     Box(modifier = Modifier.fillMaxWidth()) {
         LazyRow(
@@ -151,7 +158,10 @@ internal fun HorizontalPosterCarousel(
                 Modifier
                     .fillMaxWidth()
                     .focusGroup()
-                    .rowScrollInput(listState),
+                    .draggable(
+                        state = dragState,
+                        orientation = Orientation.Horizontal,
+                    ).rowScrollInput(listState),
         ) {
             itemsIndexed(
                 items = cards,

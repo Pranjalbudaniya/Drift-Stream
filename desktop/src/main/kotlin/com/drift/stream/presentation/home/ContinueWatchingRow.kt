@@ -56,7 +56,8 @@ internal fun ContinueWatchingRow(
     watchlistIds: Set<String> = emptySet(),
     metaById: Map<String, MetaPreview> = emptyMap(),
     onToggleWatchlist: (MetaPreview) -> Unit = {},
-    onContextMenuOpen: () -> Unit = {},
+    hoverController: HoverCardController? = null,
+    onMenuOpenChange: (Boolean) -> Unit = {},
 ) {
     if (items.isEmpty()) return
 
@@ -147,7 +148,21 @@ internal fun ContinueWatchingRow(
                     onRemoveContinue = if (item.canRemove) ({ onRemove(item.metaId) }) else null,
                 )
             },
-            onContextMenuOpen = onContextMenuOpen,
+            hoverController = hoverController,
+            cardHoverConfig = { index ->
+                hoverController?.let { controller ->
+                    val item = items[index]
+                    val resolvedMeta = metaById[item.metaId] ?: item.toMetaPreview()
+                    PosterHoverConfig(
+                        item = resolvedMeta,
+                        controller = controller,
+                        onPlay = { onOpenDetail(item.type, item.metaId, item.name) },
+                        onDetails = { onOpenDetail(item.type, item.metaId, item.name) },
+                        onToggleWatchlist = { onToggleWatchlist(resolvedMeta) },
+                    )
+                }
+            },
+            onMenuOpenChange = onMenuOpenChange,
         )
     }
 }

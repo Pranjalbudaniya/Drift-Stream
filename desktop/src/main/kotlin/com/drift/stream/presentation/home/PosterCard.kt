@@ -102,7 +102,8 @@ fun PosterCard(
     focusController: HomeFocusController? = null,
     cardAccessibilityDescription: String? = null,
     menuActions: PosterMenuActions? = null,
-    onContextMenuOpen: () -> Unit = {},
+    hoverConfig: PosterHoverConfig? = null,
+    onMenuOpenChange: (Boolean) -> Unit = {},
 ) {
     val dimensions = DriftTheme.dimensions
     val spacing = DriftTheme.spacing
@@ -112,12 +113,31 @@ fun PosterCard(
     val isHovered by hoverSource.collectIsHoveredAsState()
     var isFocused by remember { mutableStateOf(false) }
     var menuExpanded by remember { mutableStateOf(false) }
+    var reportedMenuOpen by remember { mutableStateOf(false) }
     var restoreFocusTick by remember { mutableIntStateOf(0) }
+    val cardKey = "$rowKey|$index|${model.id}"
     val keyboardActive = LocalInputModality.current.keyboardActive
     val localRequester =
         remember(rowKey, index, focusController) {
             focusController?.requesterFor(rowKey, index) ?: FocusRequester()
         }
+
+    LaunchedEffect(menuExpanded) {
+        if (reportedMenuOpen != menuExpanded) {
+            reportedMenuOpen = menuExpanded
+            onMenuOpenChange(menuExpanded)
+        }
+    }
+
+    DisposableEffect(hoverConfig, cardKey) {
+        onDispose {
+            if (reportedMenuOpen) {
+                reportedMenuOpen = false
+                onMenuOpenChange(false)
+            }
+            hoverConfig?.controller?.onPosterExit(cardKey, disposed = true)
+        }
+    }
 
     LaunchedEffect(restoreFocusTick) {
         if (restoreFocusTick > 0) {
@@ -157,18 +177,12 @@ fun PosterCard(
                     index = index,
                     onActivate = onClick,
                     onDelete = model.onRemove,
-                ).onPreviewKeyEvent { event ->
-                    if (menuActions != null && event.isContextMenuShortcut()) {
-                        onContextMenuOpen()
-                        menuExpanded = true
-                        true
-                    } else {
-                        false
-                    }
-                }.posterContextMenuTrigger(
-                    enabled = menuActions != null,
-                    onOpen = {
-                        onContextMenuOpen()
+                ).posterOverlayTriggers(
+                    menuActions = menuActions,
+                    hoverConfig = hoverConfig,
+                    cardKey = cardKey,
+                    onOpenMenu = {
+                        hoverConfig?.controller?.dismiss(clearHover = true)
                         menuExpanded = true
                     },
                 ).driftFocusRing(focused = isFocused, shape = posterShape)
@@ -206,17 +220,79 @@ fun PosterCard(
             year = year,
             rating = rating,
         )
-        if (menuActions != null) {
-            PosterContextMenu(
-                expanded = menuExpanded,
-                actions = menuActions,
-                onDismiss = {
-                    menuExpanded = false
-                    restoreFocusTick++
-                },
-                onCloseAfterAction = { menuExpanded = false },
-            )
+        PosterCardOverlays(
+            cardKey = cardKey,
+            inWatchlist = model.inWatchlist,
+            menuActions = menuActions,
+            menuExpanded = menuExpanded,
+            hoverConfig = hoverConfig,
+            onDismissMenu = {
+                menuExpanded = false
+                restoreFocusTick++
+            },
+            onCloseAfterAction = { menuExpanded = false },
+        )
+    }
+}
+
+@Composable
+private fun PosterCardOverlays(
+    cardKey: String,
+    inWatchlist: Boolean,
+    menuActions: PosterMenuActions?,
+    menuExpanded: Boolean,
+    hoverConfig: PosterHoverConfig?,
+    onDismissMenu: () -> Unit,
+    onCloseAfterAction: () -> Unit,
+) {
+    if (menuActions != null) {
+        PosterContextMenu(
+            expanded = menuExpanded,
+            actions = menuActions,
+            onDismiss = onDismissMenu,
+            onCloseAfterAction = onCloseAfterAction,
+        )
+    }
+    if (hoverConfig != null && hoverConfig.controller.openTarget?.cardKey == cardKey) {
+        PosterHoverCardPopup(
+            item = hoverConfig.item,
+            inWatchlist = inWatchlist,
+            controller = hoverConfig.controller,
+            onPlay = hoverConfig.onPlay,
+            onToggleWatchlist = hoverConfig.onToggleWatchlist,
+            onDetails = hoverConfig.onDetails,
+        )
+    }
+}
+
+private fun Modifier.posterOverlayTriggers(
+    menuActions: PosterMenuActions?,
+    hoverConfig: PosterHoverConfig?,
+    cardKey: String,
+    onOpenMenu: () -> Unit,
+): Modifier {
+    val withKeys =
+        if (menuActions == null) {
+            this
+        } else {
+            onPreviewKeyEvent { event ->
+                val triggered = event.isContextMenuShortcut()
+                if (triggered) onOpenMenu()
+                triggered
+            }.posterContextMenuTrigger(enabled = true, onOpen = onOpenMenu)
         }
+    return if (hoverConfig == null) {
+        withKeys
+    } else {
+        withKeys.pointerHoverTracking(
+            key = cardKey,
+            onEnter = {
+                hoverConfig.controller.onPosterEnter(
+                    HoverCardTarget(cardKey = cardKey, item = hoverConfig.item),
+                )
+            },
+            onExit = { hoverConfig.controller.onPosterExit(cardKey) },
+        )
     }
 }
 

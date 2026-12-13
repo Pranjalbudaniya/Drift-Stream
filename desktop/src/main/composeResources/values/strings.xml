@@ -155,4 +155,8 @@
     <string name="watchlist_remove_confirm_body">Remove from watchlist? It is marked %1$s.</string>
     <string name="watchlist_remove_confirm_button">Remove</string>
     <string name="watchlist_remove_cancel_button">Cancel</string>
+    <string name="hover_card_add_watchlist">+ Watchlist</string>
+    <string name="hover_card_in_watchlist">In watchlist</string>
+    <string name="hover_card_add_watchlist_desc">Add %1$s to watchlist</string>
+    <string name="hover_card_remove_watchlist_desc">Remove %1$s from watchlist</string>
 </resources>

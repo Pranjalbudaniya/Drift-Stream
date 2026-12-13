@@ -20,12 +20,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -56,6 +59,7 @@ import com.drift.stream.resources.Res
 import com.drift.stream.resources.addon_refresh
 import com.drift.stream.resources.home_refreshing_progress
 import com.drift.stream.resources.nav_home
+import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -94,6 +98,21 @@ fun HomeScreen(
 
     val continueListState = rememberLazyListState()
     val rowListStates = rememberRowListStates(uiState.rows)
+    val hoverController = remember { HoverCardController() }
+    var openMenuCount by remember { mutableIntStateOf(0) }
+
+    HoverCardEffects(
+        controller = hoverController,
+        menusOrDialogOpen = openMenuCount > 0 || uiState.confirmRemoveItem != null,
+    )
+
+    LaunchedEffect(columnState, hoverController) {
+        snapshotFlow {
+            columnState.firstVisibleItemIndex to columnState.firstVisibleItemScrollOffset
+        }.drop(1).collect {
+            hoverController.dismiss(clearHover = true)
+        }
+    }
 
     updateFocusControllerLayout(
         focusController = focusController,
@@ -102,7 +121,15 @@ fun HomeScreen(
         rowListStates = rowListStates,
     )
 
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .onPreviewKeyEvent { event ->
+                    val isEsc = event.type == KeyEventType.KeyDown && event.key == Key.Escape
+                    if (isEsc) hoverController.dismiss(clearHover = true) else false
+                },
+    ) {
         HomeHeaderRow(
             isRefreshing = uiState.isRefreshing,
             onRefresh = { onEvent(HomeEvent.Refresh) },
@@ -115,51 +142,82 @@ fun HomeScreen(
             HomeOfflineBanner(onRetryAll = { onEvent(HomeEvent.Refresh) })
         }
 
-        val showRows =
-            uiState.continueWatching.isNotEmpty() ||
-                uiState.rows.isNotEmpty() ||
-                (uiState.hasAddons && uiState.hasCatalogRows)
-
-        when {
-            !showRows && !uiState.hasAddons -> {
-                HomeNoAddonsEmptyView(
-                    seedFailed = uiState.seedFailed,
-                    onRetrySeed = { onEvent(HomeEvent.RetrySeed) },
-                    onOpenAddons = onOpenAddons,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            !showRows -> {
-                HomeNoCatalogsEmptyView(
-                    onOpenAddons = onOpenAddons,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            else -> {
-                HomeRowsColumn(
-                    uiState = uiState,
-                    columnState = columnState,
-                    continueListState = continueListState,
-                    rowListStates = rowListStates,
-                    focusController = focusController,
-                    onEvent = onEvent,
-                    onOpenDetail = onOpenDetail,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
+        HomeBodyContent(
+            uiState = uiState,
+            columnState = columnState,
+            continueListState = continueListState,
+            rowListStates = rowListStates,
+            focusController = focusController,
+            hoverController = hoverController,
+            onMenuOpenChange = { open ->
+                openMenuCount = (openMenuCount + if (open) 1 else -1).coerceAtLeast(0)
+            },
+            onEvent = onEvent,
+            onOpenDetail = onOpenDetail,
+            onOpenAddons = onOpenAddons,
+            modifier = Modifier.weight(1f),
+        )
     }
 
-    val confirmRemoveItem = uiState.confirmRemoveItem
-    if (confirmRemoveItem != null) {
-        val (item, status) = confirmRemoveItem
+    uiState.confirmRemoveItem?.let { (item, status) ->
         WatchlistRemoveConfirmDialog(
             status = status,
             onConfirm = { onEvent(HomeEvent.ConfirmRemoveWatchlist(item)) },
             onDismiss = { onEvent(HomeEvent.DismissRemoveDialog) },
         )
+    }
+}
+
+@Composable
+private fun HomeBodyContent(
+    uiState: HomeUiState,
+    columnState: LazyListState,
+    continueListState: LazyListState,
+    rowListStates: Map<String, LazyListState>,
+    focusController: HomeFocusController,
+    hoverController: HoverCardController,
+    onMenuOpenChange: (Boolean) -> Unit,
+    onEvent: (HomeEvent) -> Unit,
+    onOpenDetail: (type: String, id: String, name: String) -> Unit,
+    onOpenAddons: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val showRows =
+        uiState.continueWatching.isNotEmpty() ||
+            uiState.rows.isNotEmpty() ||
+            (uiState.hasAddons && uiState.hasCatalogRows)
+
+    when {
+        !showRows && !uiState.hasAddons -> {
+            HomeNoAddonsEmptyView(
+                seedFailed = uiState.seedFailed,
+                onRetrySeed = { onEvent(HomeEvent.RetrySeed) },
+                onOpenAddons = onOpenAddons,
+                modifier = modifier,
+            )
+        }
+
+        !showRows -> {
+            HomeNoCatalogsEmptyView(
+                onOpenAddons = onOpenAddons,
+                modifier = modifier,
+            )
+        }
+
+        else -> {
+            HomeRowsColumn(
+                uiState = uiState,
+                columnState = columnState,
+                continueListState = continueListState,
+                rowListStates = rowListStates,
+                focusController = focusController,
+                onEvent = onEvent,
+                onOpenDetail = onOpenDetail,
+                hoverController = hoverController,
+                onMenuOpenChange = onMenuOpenChange,
+                modifier = modifier,
+            )
+        }
     }
 }
 
@@ -232,6 +290,8 @@ private fun HomeRowsColumn(
     focusController: HomeFocusController,
     onEvent: (HomeEvent) -> Unit,
     onOpenDetail: (type: String, id: String, name: String) -> Unit,
+    hoverController: HoverCardController,
+    onMenuOpenChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = DriftTheme.spacing
@@ -264,6 +324,8 @@ private fun HomeRowsColumn(
                     watchlistIds = uiState.watchlistIds,
                     metaById = metaById,
                     onToggleWatchlist = { item -> onEvent(HomeEvent.ToggleWatchlist(item)) },
+                    hoverController = hoverController,
+                    onMenuOpenChange = onMenuOpenChange,
                 )
             }
         }
@@ -281,6 +343,8 @@ private fun HomeRowsColumn(
                 posterMarks = uiState.posterMarks,
                 watchlistIds = uiState.watchlistIds,
                 onToggleWatchlist = { item -> onEvent(HomeEvent.ToggleWatchlist(item)) },
+                hoverController = hoverController,
+                onMenuOpenChange = onMenuOpenChange,
             )
         }
     }

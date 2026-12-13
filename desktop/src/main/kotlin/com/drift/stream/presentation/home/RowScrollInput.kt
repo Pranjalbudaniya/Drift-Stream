@@ -8,8 +8,11 @@ import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import com.drift.stream.presentation.theme.tokens.ROW_SCROLL_PX_PER_UNIT
 
-internal fun Modifier.rowScrollInput(state: LazyListState): Modifier =
-    pointerInput(state) {
+internal fun Modifier.rowScrollInput(
+    state: LazyListState,
+    onScrollActivity: () -> Unit = {},
+): Modifier =
+    pointerInput(state, onScrollActivity) {
         val pxPerUnit = ROW_SCROLL_PX_PER_UNIT.toPx()
         awaitPointerEventScope {
             while (true) {
@@ -24,6 +27,7 @@ internal fun Modifier.rowScrollInput(state: LazyListState): Modifier =
                             else -> 0f
                         }
                     if (dx != 0f) {
+                        onScrollActivity()
                         state.dispatchRawDelta(dx * pxPerUnit)
                         event.changes.forEach { it.consume() }
                     }

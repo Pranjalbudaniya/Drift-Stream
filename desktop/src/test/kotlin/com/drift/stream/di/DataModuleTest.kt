@@ -1,5 +1,6 @@
 package com.drift.stream.di
 
+import coil3.ImageLoader
 import com.drift.stream.data.bootstrap.DataBootstrap
 import com.drift.stream.data.local.db.DB_FILE_NAME
 import com.drift.stream.data.local.db.DB_SUBDIR
@@ -75,7 +76,7 @@ class DataModuleTest {
 
             val koin =
                 startKoin {
-                    modules(dispatchersModule, appModule, settingsModule, dataModule, networkModule)
+                    modules(dispatchersModule, appModule, settingsModule, dataModule, networkModule, imageModule)
                 }.koin
 
             resolveAllDataDefinitions(koin)
@@ -125,5 +126,9 @@ class DataModuleTest {
         assertNotNull(koin.get<Retrofit>())
         assertNotNull(koin.get<AddonApi>())
         assertNotNull(koin.get<AddonRemoteDataSource>())
+        val loader = koin.get<ImageLoader>()
+        assertNotNull(loader)
+        assertNotNull(loader.memoryCache)
+        assertEquals(IMAGE_DISK_CACHE_MAX_BYTES, loader.diskCache?.maxSize)
     }
 }

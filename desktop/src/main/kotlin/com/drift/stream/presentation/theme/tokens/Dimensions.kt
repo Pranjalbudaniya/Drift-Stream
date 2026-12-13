@@ -72,6 +72,7 @@ data class Dimensions(
 )
 
 val ROW_SCROLL_PX_PER_UNIT: Dp = 96.dp
+val ROW_X11_STEP_DP: Dp = 48.dp
 val HOVER_CARD_WIDTH: Dp = 320.dp
 const val HOVER_CARD_DELAY_MS: Long = 450L
 const val HOVER_CARD_GRACE_MS: Long = 200L

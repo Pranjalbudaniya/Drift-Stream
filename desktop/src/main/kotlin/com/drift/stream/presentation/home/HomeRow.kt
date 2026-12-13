@@ -185,6 +185,7 @@ internal fun HorizontalPosterCarousel(
 ) {
     val spacing = DriftTheme.spacing
     val scope = rememberCoroutineScope()
+    val toolkitClassName = LocalToolkitClassName.current
     val dragState =
         rememberDraggableState { delta ->
             listState.dispatchRawDelta(-delta)
@@ -217,6 +218,7 @@ internal fun HorizontalPosterCarousel(
                     ).rowScrollInput(
                         state = listState,
                         onScrollActivity = { hoverController?.dismiss(clearHover = true) },
+                        toolkitClassName = toolkitClassName,
                     ),
         ) {
             itemsIndexed(

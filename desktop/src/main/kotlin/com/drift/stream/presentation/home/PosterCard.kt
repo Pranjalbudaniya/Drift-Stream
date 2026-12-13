@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -116,6 +117,7 @@ fun PosterCard(
     var reportedMenuOpen by remember { mutableStateOf(false) }
     var restoreFocusTick by remember { mutableIntStateOf(0) }
     val cardKey = "$rowKey|$index|${model.id}"
+    val hoverController = hoverConfig?.controller
     val keyboardActive = LocalInputModality.current.keyboardActive
     val localRequester =
         remember(rowKey, index, focusController) {
@@ -129,13 +131,14 @@ fun PosterCard(
         }
     }
 
-    DisposableEffect(hoverConfig, cardKey) {
+    PosterHoverEffect(cardKey = cardKey, isHovered = isHovered, hoverConfig = hoverConfig)
+
+    DisposableEffect(Unit) {
         onDispose {
             if (reportedMenuOpen) {
                 reportedMenuOpen = false
                 onMenuOpenChange(false)
             }
-            hoverConfig?.controller?.onPosterExit(cardKey, disposed = true)
         }
     }
 
@@ -179,10 +182,8 @@ fun PosterCard(
                     onDelete = model.onRemove,
                 ).posterOverlayTriggers(
                     menuActions = menuActions,
-                    hoverConfig = hoverConfig,
-                    cardKey = cardKey,
                     onOpenMenu = {
-                        hoverConfig?.controller?.dismiss(clearHover = true)
+                        hoverController?.dismiss(clearHover = true)
                         menuExpanded = true
                     },
                 ).driftFocusRing(focused = isFocused, shape = posterShape)
@@ -265,35 +266,17 @@ private fun PosterCardOverlays(
     }
 }
 
+@Composable
 private fun Modifier.posterOverlayTriggers(
     menuActions: PosterMenuActions?,
-    hoverConfig: PosterHoverConfig?,
-    cardKey: String,
     onOpenMenu: () -> Unit,
 ): Modifier {
-    val withKeys =
-        if (menuActions == null) {
-            this
-        } else {
-            onPreviewKeyEvent { event ->
-                val triggered = event.isContextMenuShortcut()
-                if (triggered) onOpenMenu()
-                triggered
-            }.posterContextMenuTrigger(enabled = true, onOpen = onOpenMenu)
-        }
-    return if (hoverConfig == null) {
-        withKeys
-    } else {
-        withKeys.pointerHoverTracking(
-            key = cardKey,
-            onEnter = {
-                hoverConfig.controller.onPosterEnter(
-                    HoverCardTarget(cardKey = cardKey, item = hoverConfig.item),
-                )
-            },
-            onExit = { hoverConfig.controller.onPosterExit(cardKey) },
-        )
-    }
+    if (menuActions == null) return this
+    return onPreviewKeyEvent { event ->
+        val triggered = event.isContextMenuShortcut()
+        if (triggered) onOpenMenu()
+        triggered
+    }.posterContextMenuTrigger(enabled = true, onOpen = onOpenMenu)
 }
 
 @Composable
@@ -507,19 +490,21 @@ internal fun extractReleaseYear(releaseInfo: String?): String? =
         ?.takeIf { it.isNotEmpty() }
         ?.let { YEAR_REGEX.find(it)?.groupValues?.getOrNull(1) }
 
+@Composable
 @OptIn(ExperimentalComposeUiApi::class)
 private fun Modifier.posterContextMenuTrigger(
     enabled: Boolean,
     onOpen: () -> Unit,
 ): Modifier {
     if (!enabled) return this
-    return pointerInput(onOpen) {
+    val currentOnOpen by rememberUpdatedState(onOpen)
+    return pointerInput(enabled) {
         awaitPointerEventScope {
             while (true) {
                 val event = awaitPointerEvent(PointerEventPass.Main)
                 if (event.type == PointerEventType.Press && event.button == PointerButton.Secondary) {
                     event.changes.forEach { it.consume() }
-                    onOpen()
+                    currentOnOpen()
                 }
             }
         }

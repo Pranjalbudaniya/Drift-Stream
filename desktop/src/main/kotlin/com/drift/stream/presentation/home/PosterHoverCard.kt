@@ -1,5 +1,8 @@
 package com.drift.stream.presentation.home
 
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,15 +22,16 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -125,6 +129,27 @@ private class BesidePosterPositionProvider(
 }
 
 @Composable
+internal fun PosterHoverEffect(
+    cardKey: String,
+    isHovered: Boolean,
+    hoverConfig: PosterHoverConfig?,
+) {
+    val hoverController = hoverConfig?.controller ?: return
+    val currentHoverConfig by rememberUpdatedState(hoverConfig)
+    LaunchedEffect(hoverController, cardKey, isHovered) {
+        val item = currentHoverConfig.item
+        if (isHovered) {
+            hoverController.onPosterEnter(HoverCardTarget(cardKey = cardKey, item = item))
+        } else {
+            hoverController.onPosterExit(cardKey)
+        }
+    }
+    DisposableEffect(hoverController, cardKey) {
+        onDispose { hoverController.onPosterExit(cardKey, disposed = true) }
+    }
+}
+
+@Composable
 internal fun PosterHoverCardPopup(
     item: MetaPreview,
     inWatchlist: Boolean,
@@ -136,12 +161,22 @@ internal fun PosterHoverCardPopup(
     val dimensions = DriftTheme.dimensions
     val density = LocalDensity.current
     val inputModality = LocalInputModality.current
+    val cardHoverSource = remember { MutableInteractionSource() }
+    val isCardHovered by cardHoverSource.collectIsHoveredAsState()
     val gapPx = with(density) { dimensions.hoverCardAnchorGap.roundToPx() }
     val marginPx = with(density) { dimensions.hoverCardViewportMargin.roundToPx() }
     val positionProvider =
         remember(gapPx, marginPx) {
             BesidePosterPositionProvider(gapPx = gapPx, marginPx = marginPx)
         }
+
+    LaunchedEffect(controller, isCardHovered) {
+        controller.onCardHoverChanged(isCardHovered)
+    }
+
+    DisposableEffect(controller) {
+        onDispose { controller.onCardHoverChanged(false) }
+    }
 
     Popup(
         popupPositionProvider = positionProvider,
@@ -164,11 +199,7 @@ internal fun PosterHoverCardPopup(
                 Modifier
                     .trackInputModality(inputModality)
                     .focusProperties { canFocus = false }
-                    .pointerHoverTracking(
-                        key = item.id,
-                        onEnter = { controller.onCardHoverChanged(true) },
-                        onExit = { controller.onCardHoverChanged(false) },
-                    ),
+                    .hoverable(cardHoverSource),
         )
     }
 }
@@ -332,30 +363,6 @@ private fun HoverCardActionsRow(
         }
     }
 }
-
-internal fun Modifier.pointerHoverTracking(
-    key: Any?,
-    onEnter: () -> Unit,
-    onExit: () -> Unit,
-): Modifier =
-    pointerInput(key, onEnter, onExit) {
-        awaitPointerEventScope {
-            while (true) {
-                val event = awaitPointerEvent(PointerEventPass.Main)
-                when (event.type) {
-                    PointerEventType.Enter -> {
-                        onEnter()
-                    }
-
-                    PointerEventType.Exit -> {
-                        onExit()
-                    }
-
-                    else -> {}
-                }
-            }
-        }
-    }
 
 @Preview
 @Composable

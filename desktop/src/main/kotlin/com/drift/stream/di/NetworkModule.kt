@@ -3,6 +3,7 @@ package com.drift.stream.di
 import com.drift.stream.core.AppInfo
 import com.drift.stream.data.remote.addon.AddonApi
 import com.drift.stream.data.remote.addon.AddonRemoteDataSource
+import com.drift.stream.data.remote.addon.DiscoverPageLoader
 import com.drift.stream.data.remote.addon.HomeRowLoader
 import com.drift.stream.platform.ensureDataDir
 import kotlinx.coroutines.CoroutineDispatcher
@@ -81,4 +82,5 @@ val networkModule =
             )
         }
         single { HomeRowLoader(remote = get()) }
+        single { DiscoverPageLoader(remote = get()) }
     }

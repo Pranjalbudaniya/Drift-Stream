@@ -27,6 +27,7 @@ import com.drift.stream.domain.model.PosterMark
 import com.drift.stream.domain.model.PosterShape
 import com.drift.stream.domain.model.canRemove
 import com.drift.stream.domain.model.progress
+import com.drift.stream.presentation.poster.HorizontalPosterCarousel
 import com.drift.stream.presentation.poster.HoverCardController
 import com.drift.stream.presentation.poster.PosterCardModel
 import com.drift.stream.presentation.poster.PosterHoverConfig

@@ -30,6 +30,7 @@ internal class ShellSearchStateHolder(
     var recentsHighlightedIndex by mutableIntStateOf(-1)
     var compactSearchOpen by mutableStateOf(false)
     var pendingSearchFocus by mutableStateOf(false)
+    var releaseFocusTick by mutableIntStateOf(0)
     var tabToSearchFirstRow by mutableStateOf<() -> Boolean>({ false })
 
     fun clear(
@@ -46,6 +47,7 @@ internal class ShellSearchStateHolder(
         callbacks?.onClear?.invoke()
         if (clearFocus) {
             focusManager.clearFocus()
+            releaseFocusTick++
         }
     }
 

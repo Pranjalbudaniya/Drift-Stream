@@ -20,6 +20,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
@@ -284,6 +285,10 @@ class SearchScreenTest {
             assertTrue(SearchEvent.ClearQuery in events)
             onNodeWithText("Recent searches").assertDoesNotExist()
             onNodeWithText("Home Destination Body").assertIsDisplayed()
+
+            onRoot().performKeyInput { pressKey(Key.Slash) }
+            waitForIdle()
+            onNodeWithText("Recent searches").assertIsDisplayed()
         }
 
     @Test

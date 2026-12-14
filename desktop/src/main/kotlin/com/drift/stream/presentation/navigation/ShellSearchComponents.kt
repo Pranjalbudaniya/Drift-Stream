@@ -95,7 +95,7 @@ fun ShellSearchField(
                     Modifier
                         .fillMaxWidth()
                         .focusRequester(focusRequester)
-                        .onFocusChanged { onFocusChange(it.isFocused) }
+                        .onFocusChanged { onFocusChange(it.hasFocus) }
                         .onPreviewKeyEvent(onKeyEvent),
                 singleLine = true,
                 interactionSource = interactionSource,

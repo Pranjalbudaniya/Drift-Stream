@@ -30,11 +30,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,6 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.drift.stream.domain.model.AppError
 import com.drift.stream.domain.model.MetaPreview
+import com.drift.stream.domain.model.PosterMark
 import com.drift.stream.presentation.addons.formatAddonError
 import com.drift.stream.presentation.addons.toUserMessage
 import com.drift.stream.presentation.navigation.driftFocusRing
@@ -59,6 +62,7 @@ import com.drift.stream.resources.home_loading_placeholder
 import com.drift.stream.resources.home_row_page_next
 import com.drift.stream.resources.home_row_page_previous
 import com.drift.stream.resources.retry
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -72,6 +76,11 @@ internal fun HomeRowView(
     onRetry: () -> Unit,
     onOpenDetail: (type: String, id: String, name: String) -> Unit,
     modifier: Modifier = Modifier,
+    posterMarks: Map<String, PosterMark> = emptyMap(),
+    watchlistIds: Set<String> = emptySet(),
+    onToggleWatchlist: (MetaPreview) -> Unit = {},
+    hoverController: HoverCardController? = null,
+    onMenuOpenChange: (Boolean) -> Unit = {},
 ) {
     val status = row.status
     if (status is RowStatus.Loaded && status.items.isEmpty()) return
@@ -104,8 +113,13 @@ internal fun HomeRowView(
 
             is RowStatus.Loaded -> {
                 val cards =
-                    remember(status.items) {
-                        status.items.map { item -> item.toPosterCardModel() }
+                    remember(status.items, posterMarks, watchlistIds) {
+                        status.items.map { item ->
+                            item.toPosterCardModel(
+                                mark = posterMarks[item.id],
+                                inWatchlist = item.id in watchlistIds,
+                            )
+                        }
                     }
                 HorizontalPosterCarousel(
                     rowKey = row.spec.key,
@@ -118,6 +132,29 @@ internal fun HomeRowView(
                         val item = status.items[index]
                         onOpenDetail(item.type, item.id, item.name)
                     },
+                    cardMenuActions = { index ->
+                        val item = status.items[index]
+                        PosterMenuActions(
+                            inWatchlist = item.id in watchlistIds,
+                            onPlay = { onOpenDetail(item.type, item.id, item.name) },
+                            onDetails = { onOpenDetail(item.type, item.id, item.name) },
+                            onToggleWatchlist = { onToggleWatchlist(item) },
+                        )
+                    },
+                    hoverController = hoverController,
+                    cardHoverConfig = { index ->
+                        hoverController?.let { controller ->
+                            val item = status.items[index]
+                            PosterHoverConfig(
+                                item = item,
+                                controller = controller,
+                                onPlay = { onOpenDetail(item.type, item.id, item.name) },
+                                onDetails = { onOpenDetail(item.type, item.id, item.name) },
+                                onToggleWatchlist = { onToggleWatchlist(item) },
+                            )
+                        }
+                    },
+                    onMenuOpenChange = onMenuOpenChange,
                 )
             }
 
@@ -141,13 +178,28 @@ internal fun HorizontalPosterCarousel(
     showPagingButtons: Boolean,
     onCardClick: (Int) -> Unit,
     cardAccessibilityDescription: (Int) -> String? = { null },
+    cardMenuActions: (Int) -> PosterMenuActions? = { null },
+    hoverController: HoverCardController? = null,
+    cardHoverConfig: (Int) -> PosterHoverConfig? = { null },
+    onMenuOpenChange: (Boolean) -> Unit = {},
 ) {
     val spacing = DriftTheme.spacing
     val scope = rememberCoroutineScope()
+    val toolkitClassName = LocalToolkitClassName.current
     val dragState =
         rememberDraggableState { delta ->
             listState.dispatchRawDelta(-delta)
         }
+
+    if (hoverController != null) {
+        LaunchedEffect(listState, hoverController) {
+            snapshotFlow {
+                listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+            }.drop(1).collect {
+                hoverController.dismiss(clearHover = true)
+            }
+        }
+    }
 
     Box(modifier = Modifier.fillMaxWidth()) {
         LazyRow(
@@ -161,7 +213,13 @@ internal fun HorizontalPosterCarousel(
                     .draggable(
                         state = dragState,
                         orientation = Orientation.Horizontal,
-                    ).rowScrollInput(listState),
+                        onDragStarted = { hoverController?.setDragging(true) },
+                        onDragStopped = { hoverController?.setDragging(false) },
+                    ).rowScrollInput(
+                        state = listState,
+                        onScrollActivity = { hoverController?.dismiss(clearHover = true) },
+                        toolkitClassName = toolkitClassName,
+                    ),
         ) {
             itemsIndexed(
                 items = cards,
@@ -174,6 +232,9 @@ internal fun HorizontalPosterCarousel(
                     index = index,
                     focusController = focusController,
                     cardAccessibilityDescription = cardAccessibilityDescription(index),
+                    menuActions = cardMenuActions(index),
+                    hoverConfig = cardHoverConfig(index),
+                    onMenuOpenChange = onMenuOpenChange,
                 )
             }
         }
@@ -316,7 +377,10 @@ internal fun pageTargetIndex(
     }
 }
 
-private fun MetaPreview.toPosterCardModel(): PosterCardModel =
+private fun MetaPreview.toPosterCardModel(
+    mark: PosterMark?,
+    inWatchlist: Boolean,
+): PosterCardModel =
     PosterCardModel(
         id = id,
         title = name,
@@ -324,4 +388,6 @@ private fun MetaPreview.toPosterCardModel(): PosterCardModel =
         shape = posterShape,
         releaseInfo = releaseInfo,
         rating = imdbRating,
+        mark = mark,
+        inWatchlist = inWatchlist,
     )

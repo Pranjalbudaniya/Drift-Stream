@@ -11,12 +11,18 @@ import com.drift.stream.domain.model.CINEMETA_URL
 import com.drift.stream.domain.model.ContinueWatchingItem
 import com.drift.stream.domain.model.EpisodeProgress
 import com.drift.stream.domain.model.EpisodeRef
+import com.drift.stream.domain.model.LibraryItem
+import com.drift.stream.domain.model.LibraryMetaSnapshot
+import com.drift.stream.domain.model.ListStatus
 import com.drift.stream.domain.model.ManifestHints
 import com.drift.stream.domain.model.Outcome
+import com.drift.stream.domain.model.ProgressTarget
 import com.drift.stream.domain.model.WatchProgress
+import com.drift.stream.domain.model.WatchlistEntry
 import com.drift.stream.domain.repository.ActiveProfileProvider
 import com.drift.stream.domain.repository.AddonRepository
 import com.drift.stream.domain.repository.AppStateRepository
+import com.drift.stream.domain.repository.LibraryRepository
 import com.drift.stream.domain.repository.ProgressRepository
 import com.drift.stream.domain.usecase.EnsureDefaultAddons
 import com.drift.stream.testutil.FakeContentPrefsRepository
@@ -57,6 +63,7 @@ class HomeViewModelSeedingTest {
     private lateinit var addonRepository: FakeSeedingAddonRepository
     private lateinit var appStateRepository: FakeSeedingAppStateRepository
     private lateinit var activeProfileProvider: FakeSeedingProfileProvider
+    private lateinit var libraryRepository: FakeSeedingLibraryRepository
     private lateinit var progressRepository: FakeSeedingProgressRepository
     private lateinit var contentPrefsRepository: FakeContentPrefsRepository
     private lateinit var homeRowLoader: HomeRowLoader
@@ -96,6 +103,7 @@ class HomeViewModelSeedingTest {
         addonRepository = FakeSeedingAddonRepository(dummyAddon)
         appStateRepository = FakeSeedingAppStateRepository()
         activeProfileProvider = FakeSeedingProfileProvider(1L)
+        libraryRepository = FakeSeedingLibraryRepository()
         progressRepository = FakeSeedingProgressRepository()
         contentPrefsRepository = FakeContentPrefsRepository()
         val api =
@@ -120,6 +128,7 @@ class HomeViewModelSeedingTest {
             repositories =
                 HomeRepositories(
                     addonRepository = addonRepository,
+                    libraryRepository = libraryRepository,
                     progressRepository = progressRepository,
                     contentPrefsRepository = contentPrefsRepository,
                     activeProfileProvider = activeProfileProvider,
@@ -313,4 +322,24 @@ private class FakeSeedingProgressRepository : ProgressRepository {
     override suspend fun clearInProgress(metaId: String) = Unit
 
     override fun observeWatchedMovieIds(): Flow<Set<String>> = MutableStateFlow(emptySet())
+}
+
+private class FakeSeedingLibraryRepository : LibraryRepository {
+    override fun observeListStatuses(): Flow<Map<String, ListStatus>> = MutableStateFlow(emptyMap())
+
+    override fun observeWatchlist(): Flow<List<WatchlistEntry>> = MutableStateFlow(emptyList())
+
+    override suspend fun getItem(metaId: String): LibraryItem? = null
+
+    override suspend fun setStatus(
+        snapshot: LibraryMetaSnapshot,
+        status: ListStatus?,
+    ) = Unit
+
+    override suspend fun ensureSnapshot(target: ProgressTarget) = Unit
+
+    override suspend fun setStatusById(
+        metaId: String,
+        status: ListStatus?,
+    ) = Unit
 }

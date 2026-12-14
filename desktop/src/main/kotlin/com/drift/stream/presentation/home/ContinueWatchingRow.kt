@@ -22,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import com.drift.stream.domain.model.ContinueKind
 import com.drift.stream.domain.model.ContinueWatchingItem
+import com.drift.stream.domain.model.MetaPreview
+import com.drift.stream.domain.model.PosterMark
 import com.drift.stream.domain.model.PosterShape
 import com.drift.stream.domain.model.canRemove
 import com.drift.stream.domain.model.progress
@@ -50,6 +52,12 @@ internal fun ContinueWatchingRow(
     onOpenDetail: (type: String, id: String, name: String) -> Unit,
     onRemove: (metaId: String) -> Unit,
     modifier: Modifier = Modifier,
+    posterMarks: Map<String, PosterMark> = emptyMap(),
+    watchlistIds: Set<String> = emptySet(),
+    metaById: Map<String, MetaPreview> = emptyMap(),
+    onToggleWatchlist: (MetaPreview) -> Unit = {},
+    hoverController: HoverCardController? = null,
+    onMenuOpenChange: (Boolean) -> Unit = {},
 ) {
     if (items.isEmpty()) return
 
@@ -84,13 +92,15 @@ internal fun ContinueWatchingRow(
         }
 
     val cards =
-        remember(items, upNextLabel, removeLabels) {
+        remember(items, upNextLabel, removeLabels, posterMarks, watchlistIds) {
             items.mapIndexed { index, item ->
                 PosterCardModel(
                     id = item.metaId,
                     title = item.name,
                     posterUrl = item.poster,
                     shape = PosterShape.POSTER,
+                    mark = posterMarks[item.metaId],
+                    inWatchlist = item.metaId in watchlistIds,
                     progress = item.progress,
                     subtitle = continueSubtitle(item, upNextLabel),
                     removeLabel = if (item.canRemove) removeLabels[index] else null,
@@ -127,9 +137,50 @@ internal fun ContinueWatchingRow(
                 onOpenDetail(item.type, item.metaId, item.name)
             },
             cardAccessibilityDescription = { index -> cardDescriptions[index] },
+            cardMenuActions = { index ->
+                val item = items[index]
+                val resolvedMeta = metaById[item.metaId] ?: item.toMetaPreview()
+                PosterMenuActions(
+                    inWatchlist = item.metaId in watchlistIds,
+                    onPlay = { onOpenDetail(item.type, item.metaId, item.name) },
+                    onDetails = { onOpenDetail(item.type, item.metaId, item.name) },
+                    onToggleWatchlist = { onToggleWatchlist(resolvedMeta) },
+                    onRemoveContinue = if (item.canRemove) ({ onRemove(item.metaId) }) else null,
+                )
+            },
+            hoverController = hoverController,
+            cardHoverConfig = { index ->
+                hoverController?.let { controller ->
+                    val item = items[index]
+                    val resolvedMeta = metaById[item.metaId] ?: item.toMetaPreview()
+                    PosterHoverConfig(
+                        item = resolvedMeta,
+                        controller = controller,
+                        onPlay = { onOpenDetail(item.type, item.metaId, item.name) },
+                        onDetails = { onOpenDetail(item.type, item.metaId, item.name) },
+                        onToggleWatchlist = { onToggleWatchlist(resolvedMeta) },
+                    )
+                }
+            },
+            onMenuOpenChange = onMenuOpenChange,
         )
     }
 }
+
+internal fun ContinueWatchingItem.toMetaPreview(): MetaPreview =
+    MetaPreview(
+        id = metaId,
+        type = type,
+        name = name,
+        poster = poster,
+        posterShape = PosterShape.POSTER,
+        background = null,
+        logo = null,
+        description = null,
+        releaseInfo = null,
+        imdbRating = null,
+        genres = emptyList(),
+    )
 
 private fun continueSubtitle(
     item: ContinueWatchingItem,

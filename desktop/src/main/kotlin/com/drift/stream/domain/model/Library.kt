@@ -8,6 +8,15 @@ data class LibraryMetaSnapshot(
     val background: String? = null,
 )
 
+fun MetaPreview.toLibrarySnapshot(): LibraryMetaSnapshot =
+    LibraryMetaSnapshot(
+        id = id,
+        type = type,
+        name = name,
+        poster = poster,
+        background = background,
+    )
+
 data class LibraryItem(
     val metaId: String,
     val inWatchlist: Boolean,

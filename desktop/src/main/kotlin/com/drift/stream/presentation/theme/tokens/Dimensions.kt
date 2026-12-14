@@ -53,6 +53,8 @@ data class Dimensions(
     val posterProgressHeight: Dp = 4.dp,
     val posterRemoveButtonSize: Dp = 28.dp,
     val posterRemoveIconSize: Dp = 16.dp,
+    val posterBadgeSize: Dp = 24.dp,
+    val posterBadgeIconSize: Dp = 14.dp,
     val homePagingButtonSize: Dp = 36.dp,
     val homePagingIconSize: Dp = 20.dp,
     val homeRefreshButtonSize: Dp = 40.dp,
@@ -63,8 +65,19 @@ data class Dimensions(
     val probeTargetHeight: Dp = 140.dp,
     val probeBorderWidth: Dp = 1.dp,
     val rowScrollPxPerUnit: Dp = ROW_SCROLL_PX_PER_UNIT,
+    val hoverCardWidth: Dp = HOVER_CARD_WIDTH,
+    val hoverCardImageHeight: Dp = 180.dp,
+    val hoverCardAnchorGap: Dp = 8.dp,
+    val hoverCardViewportMargin: Dp = 12.dp,
 )
 
 val ROW_SCROLL_PX_PER_UNIT: Dp = 96.dp
+val ROW_X11_STEP_DP: Dp = 48.dp
+val HOVER_CARD_WIDTH: Dp = 320.dp
+const val HOVER_CARD_DELAY_MS: Long = 450L
+const val HOVER_CARD_GRACE_MS: Long = 200L
+const val HOVER_CARD_TITLE_MAX_LINES: Int = 2
+const val HOVER_CARD_DESC_MAX_LINES: Int = 4
+const val HOVER_CARD_MAX_GENRES: Int = 3
 
 val LocalDimensions = staticCompositionLocalOf { Dimensions() }

@@ -12,6 +12,8 @@ import com.drift.stream.presentation.addons.AddonManagerViewModel
 import com.drift.stream.presentation.discover.DiscoverViewModel
 import com.drift.stream.presentation.home.HomeRepositories
 import com.drift.stream.presentation.home.HomeViewModel
+import com.drift.stream.presentation.search.SearchRepositories
+import com.drift.stream.presentation.search.SearchViewModel
 import com.drift.stream.presentation.settings.SettingsViewModel
 import com.drift.stream.presentation.theme.ThemeViewModel
 import kotlinx.coroutines.CoroutineDispatcher
@@ -70,6 +72,20 @@ val settingsModule =
                 progressRepository = get(),
                 loader = get(),
                 dispatcher = get<CoroutineDispatcher>(DefaultDispatcher),
+            )
+        }
+        viewModel {
+            SearchViewModel(
+                repositories =
+                    SearchRepositories(
+                        addonRepository = get(),
+                        contentPrefsRepository = get(),
+                        libraryRepository = get(),
+                        progressRepository = get(),
+                        searchHistoryRepository = get(),
+                    ),
+                loader = get(),
+                dispatcher = get<CoroutineDispatcher>(IoDispatcher),
             )
         }
     }

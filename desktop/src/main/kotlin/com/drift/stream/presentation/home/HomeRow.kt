@@ -54,6 +54,11 @@ import com.drift.stream.domain.model.PosterMark
 import com.drift.stream.presentation.addons.formatAddonError
 import com.drift.stream.presentation.addons.toUserMessage
 import com.drift.stream.presentation.navigation.driftFocusRing
+import com.drift.stream.presentation.poster.HoverCardController
+import com.drift.stream.presentation.poster.PosterCard
+import com.drift.stream.presentation.poster.PosterCardModel
+import com.drift.stream.presentation.poster.PosterHoverConfig
+import com.drift.stream.presentation.poster.PosterMenuActions
 import com.drift.stream.presentation.theme.DriftTheme
 import com.drift.stream.presentation.theme.LocalInputModality
 import com.drift.stream.presentation.theme.tokens.icons.HomeIcons

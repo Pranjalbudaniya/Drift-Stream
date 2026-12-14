@@ -53,6 +53,9 @@ import com.drift.stream.domain.model.PosterShape
 import com.drift.stream.domain.settings.AppSettings
 import com.drift.stream.domain.settings.ThemeMode
 import com.drift.stream.presentation.navigation.driftFocusRing
+import com.drift.stream.presentation.poster.HoverCardController
+import com.drift.stream.presentation.poster.HoverCardEffects
+import com.drift.stream.presentation.poster.WatchlistRemoveConfirmDialog
 import com.drift.stream.presentation.theme.DriftTheme
 import com.drift.stream.presentation.theme.tokens.icons.AddonIcons
 import com.drift.stream.resources.Res

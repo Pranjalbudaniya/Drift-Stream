@@ -1,4 +1,4 @@
-package com.drift.stream.presentation.home
+package com.drift.stream.presentation.poster
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,6 +40,11 @@ import com.drift.stream.domain.model.HomeRowSpec
 import com.drift.stream.domain.model.MetaPreview
 import com.drift.stream.domain.model.PosterShape
 import com.drift.stream.presentation.common.LocalPosterImageLoader
+import com.drift.stream.presentation.home.HomeEvent
+import com.drift.stream.presentation.home.HomeRow
+import com.drift.stream.presentation.home.HomeScreen
+import com.drift.stream.presentation.home.HomeUiState
+import com.drift.stream.presentation.home.RowStatus
 import com.drift.stream.presentation.theme.DriftTheme
 import com.drift.stream.presentation.theme.InputModality
 import com.drift.stream.presentation.theme.LocalInputModality

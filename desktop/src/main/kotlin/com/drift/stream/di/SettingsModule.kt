@@ -9,6 +9,7 @@ import com.drift.stream.data.settings.createAppSettingsDataStore
 import com.drift.stream.domain.settings.AppSettingsRepository
 import com.drift.stream.platform.ensureDataDir
 import com.drift.stream.presentation.addons.AddonManagerViewModel
+import com.drift.stream.presentation.discover.DiscoverViewModel
 import com.drift.stream.presentation.home.HomeRepositories
 import com.drift.stream.presentation.home.HomeViewModel
 import com.drift.stream.presentation.settings.SettingsViewModel
@@ -58,6 +59,16 @@ val settingsModule =
                     ),
                 ensureDefaultAddons = get(),
                 homeRowLoader = get(),
+                dispatcher = get<CoroutineDispatcher>(DefaultDispatcher),
+            )
+        }
+        viewModel {
+            DiscoverViewModel(
+                addonRepository = get(),
+                contentPrefsRepository = get(),
+                libraryRepository = get(),
+                progressRepository = get(),
+                loader = get(),
                 dispatcher = get<CoroutineDispatcher>(DefaultDispatcher),
             )
         }

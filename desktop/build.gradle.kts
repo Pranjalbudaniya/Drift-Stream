@@ -38,6 +38,7 @@ compose.desktop {
             packageVersion = desktopVersion
             description = "Desktop client for Stremio addons"
             vendor = "Drift Stream"
+            modules("java.instrument", "jdk.unsupported")
         }
     }
 }

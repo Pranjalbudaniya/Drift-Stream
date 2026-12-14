@@ -187,6 +187,6 @@
     <string name="search_unsupported">None of your addons supports search</string>
     <plurals name="search_failed_some">
         <item quantity="one">1 add-on did not answer.</item>
-        <item quantity="other">%d add-ons did not answer.</item>
+        <item quantity="other">%1$d add-ons did not answer.</item>
     </plurals>
 </resources>

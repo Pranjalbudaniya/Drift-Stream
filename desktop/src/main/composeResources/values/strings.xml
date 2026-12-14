@@ -159,4 +159,21 @@
     <string name="hover_card_in_watchlist">In watchlist</string>
     <string name="hover_card_add_watchlist_desc">Add %1$s to watchlist</string>
     <string name="hover_card_remove_watchlist_desc">Remove %1$s from watchlist</string>
+
+    <string name="discover_refreshing_progress">Refreshing discover</string>
+    <string name="discover_filter_type_label">Type</string>
+    <string name="discover_filter_catalog_label">Catalog</string>
+    <string name="discover_filter_genre_label">Genre</string>
+    <string name="discover_filter_year_label">Year</string>
+    <string name="discover_type_movie">Movies</string>
+    <string name="discover_type_series">Series</string>
+    <string name="discover_genre_all">All genres</string>
+    <string name="discover_year_all">All years</string>
+    <string name="discover_empty_title">Nothing to show here</string>
+    <string name="discover_empty_body">Try another genre or catalog.</string>
+    <string name="discover_no_addons">No addons installed</string>
+    <string name="discover_no_catalogs">None of your addons offers a catalog to browse</string>
+    <string name="discover_open_addons">Open addons</string>
+    <string name="discover_more_failed">Couldn't load more.</string>
+    <string name="discover_refresh_failed">Couldn't refresh. Showing what you had.</string>
 </resources>

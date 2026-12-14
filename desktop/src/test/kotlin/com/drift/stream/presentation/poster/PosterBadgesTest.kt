@@ -1,4 +1,4 @@
-package com.drift.stream.presentation.home
+package com.drift.stream.presentation.poster
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row

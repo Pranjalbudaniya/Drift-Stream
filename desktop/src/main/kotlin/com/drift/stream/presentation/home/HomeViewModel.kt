@@ -6,10 +6,8 @@ import com.drift.stream.data.remote.addon.HomeRowLoader
 import com.drift.stream.domain.model.AppError
 import com.drift.stream.domain.model.ContinueWatchingItem
 import com.drift.stream.domain.model.HomeRowSpec
-import com.drift.stream.domain.model.ListStatus
 import com.drift.stream.domain.model.MetaPreview
 import com.drift.stream.domain.model.Outcome
-import com.drift.stream.domain.model.toLibrarySnapshot
 import com.drift.stream.domain.repository.ActiveProfileProvider
 import com.drift.stream.domain.repository.AddonRepository
 import com.drift.stream.domain.repository.ContentPrefsRepository
@@ -17,8 +15,8 @@ import com.drift.stream.domain.repository.LibraryRepository
 import com.drift.stream.domain.repository.ProgressRepository
 import com.drift.stream.domain.usecase.BuildHomeRows
 import com.drift.stream.domain.usecase.EnsureDefaultAddons
-import com.drift.stream.domain.usecase.buildPosterMarks
 import com.drift.stream.domain.usecase.isAdultContent
+import com.drift.stream.presentation.poster.PosterWatchlistController
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -74,8 +72,13 @@ class HomeViewModel(
     private var seedFailed = false
     private var isRefreshing = false
     private var isFamilyMode = true
-    private var listStatusesMap = emptyMap<String, ListStatus>()
-    private var watchedMovieIdsSet = emptySet<String>()
+
+    private val watchlistController =
+        PosterWatchlistController(
+            libraryRepository = repositories.libraryRepository,
+            progressRepository = repositories.progressRepository,
+            scope = viewModelScope,
+        )
 
     init {
         observeActiveProfile()
@@ -97,18 +100,15 @@ class HomeViewModel(
             }
 
             is HomeEvent.ToggleWatchlist -> {
-                onToggleWatchlist(event.item)
+                watchlistController.toggle(event.item)
             }
 
             is HomeEvent.ConfirmRemoveWatchlist -> {
-                _uiState.update { it.copy(confirmRemoveItem = null) }
-                viewModelScope.launch {
-                    repositories.libraryRepository.setStatus(event.item.toLibrarySnapshot(), null)
-                }
+                watchlistController.confirmRemove(event.item)
             }
 
             is HomeEvent.DismissRemoveDialog -> {
-                _uiState.update { it.copy(confirmRemoveItem = null) }
+                watchlistController.dismissRemoveDialog()
             }
 
             is HomeEvent.RemoveContinue -> {
@@ -116,21 +116,6 @@ class HomeViewModel(
                     repositories.progressRepository.removeFromContinueWatching(event.metaId)
                 }
             }
-        }
-    }
-
-    private fun onToggleWatchlist(item: MetaPreview) {
-        val currentStatus = listStatusesMap[item.id]
-        if (currentStatus == null) {
-            viewModelScope.launch {
-                repositories.libraryRepository.setStatus(item.toLibrarySnapshot(), ListStatus.PLAN_TO_WATCH)
-            }
-        } else if (currentStatus == ListStatus.PLAN_TO_WATCH) {
-            viewModelScope.launch {
-                repositories.libraryRepository.setStatus(item.toLibrarySnapshot(), null)
-            }
-        } else {
-            _uiState.update { it.copy(confirmRemoveItem = item to currentStatus) }
         }
     }
 
@@ -156,15 +141,15 @@ class HomeViewModel(
             }
         }
         viewModelScope.launch {
-            repositories.libraryRepository.observeListStatuses().collectLatest { statuses ->
-                listStatusesMap = statuses
-                recomputeUiState()
-            }
-        }
-        viewModelScope.launch {
-            repositories.progressRepository.observeWatchedMovieIds().collectLatest { ids ->
-                watchedMovieIdsSet = ids
-                recomputeUiState()
+            watchlistController.state.collectLatest { watchlist ->
+                _uiState.update {
+                    it.copy(
+                        watchlistIds = watchlist.watchlistIds,
+                        listStatuses = watchlist.listStatuses,
+                        posterMarks = watchlist.posterMarks,
+                        confirmRemoveItem = watchlist.confirmRemoveItem,
+                    )
+                }
             }
         }
         viewModelScope.launch {
@@ -285,14 +270,10 @@ class HomeViewModel(
             }
         val anyLoading = filteredRows.any { it.status is RowStatus.Loading }
         val offline = networkFailures >= OFFLINE_FAILURE_THRESHOLD && !anyLoading
-        val posterMarks = buildPosterMarks(listStatusesMap, watchedMovieIdsSet)
 
         _uiState.update {
             it.copy(
                 rows = filteredRows,
-                watchlistIds = listStatusesMap.keys,
-                listStatuses = listStatusesMap,
-                posterMarks = posterMarks,
                 hasAddons = hasAddons,
                 hasCatalogRows = currentSpecs.isNotEmpty(),
                 seedFailed = seedFailed,

@@ -22,6 +22,10 @@ import com.drift.stream.presentation.home.HomeViewModel
 import com.drift.stream.presentation.navigation.Destination
 import com.drift.stream.presentation.navigation.Navigator
 import com.drift.stream.presentation.navigation.Shell
+import com.drift.stream.presentation.navigation.ShellSearchCallbacks
+import com.drift.stream.presentation.search.SearchEvent
+import com.drift.stream.presentation.search.SearchRoute
+import com.drift.stream.presentation.search.SearchViewModel
 import com.drift.stream.presentation.settings.SettingsViewModel
 import com.drift.stream.presentation.theme.DriftTheme
 import com.drift.stream.presentation.theme.InputModality
@@ -39,13 +43,27 @@ fun App(
     addonManagerViewModel: AddonManagerViewModel = koinViewModel(),
     homeViewModel: HomeViewModel = koinViewModel(),
     discoverViewModel: DiscoverViewModel = koinViewModel(),
+    searchViewModel: SearchViewModel = koinViewModel(),
     urlOpener: UrlOpener = koinInject(),
     clipboardWriter: ClipboardWriter = koinInject(),
     imageLoader: ImageLoader = koinInject(),
 ) {
     val themeUiState by themeViewModel.uiState.collectAsStateWithLifecycle()
+    val searchUiState by searchViewModel.uiState.collectAsStateWithLifecycle()
     val navigator = remember { Navigator() }
     val inputModality = remember { InputModality() }
+    val searchCallbacks =
+        remember(searchUiState.history, searchViewModel) {
+            ShellSearchCallbacks(
+                history = searchUiState.history,
+                onQueryChanged = { searchViewModel.onEvent(SearchEvent.QueryChanged(it)) },
+                onSubmit = { searchViewModel.onEvent(SearchEvent.Submit) },
+                onClear = { searchViewModel.onEvent(SearchEvent.ClearQuery) },
+                onUseRecent = { searchViewModel.onEvent(SearchEvent.UseRecent(it)) },
+                onRemoveRecent = { searchViewModel.onEvent(SearchEvent.RemoveRecent(it)) },
+                onClearHistory = { searchViewModel.onEvent(SearchEvent.ClearHistory) },
+            )
+        }
 
     CompositionLocalProvider(
         LocalInputModality provides inputModality,
@@ -85,6 +103,15 @@ fun App(
                                     urlOpener = urlOpener,
                                     clipboard = clipboardWriter,
                                     onTextInputFocusChange = onTextInputFocusChange,
+                                )
+                            },
+                            searchCallbacks = searchCallbacks,
+                            searchContent = { onOpenDetail, onOpenAddons, onRegisterTabForward ->
+                                SearchRoute(
+                                    viewModel = searchViewModel,
+                                    onOpenDetail = onOpenDetail,
+                                    onOpenAddons = onOpenAddons,
+                                    onRegisterTabForward = onRegisterTabForward,
                                 )
                             },
                         )

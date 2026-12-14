@@ -78,11 +78,9 @@ fun SidebarLayout(
         VerticalDivider(thickness = dimensions.dividerThickness)
         Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
             TopSearchHeader(
-                query = state.searchQuery,
+                layoutState = state,
                 onQueryChange = onSearchQueryChange,
-                focusRequester = state.searchFocusRequester,
                 onFocusChange = onSearchFocusChange,
-                pendingFocus = state.pendingSearchFocus,
                 onFocusHandled = onSearchFocusHandled,
             )
             HorizontalDivider(thickness = dimensions.dividerThickness)

@@ -10,7 +10,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -21,10 +20,12 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.Preview
 import com.drift.stream.domain.settings.AppSettings
 import com.drift.stream.domain.settings.NavLayout
 import com.drift.stream.domain.settings.ThemeMode
+import com.drift.stream.domain.usecase.normalizeSearchQuery
 import com.drift.stream.presentation.settings.SettingsEvent
 import com.drift.stream.presentation.settings.SettingsScreen
 import com.drift.stream.presentation.theme.DriftTheme
@@ -44,6 +45,14 @@ fun Shell(
     addonsContent: @Composable (onTextInputFocusChange: (Boolean) -> Unit) -> Unit = {
         PlaceholderScreen(destination = Destination.ADDONS)
     },
+    searchCallbacks: ShellSearchCallbacks? = null,
+    searchContent: (
+        @Composable (
+            onOpenDetail: (type: String, id: String, name: String) -> Unit,
+            onOpenAddons: () -> Unit,
+            onRegisterTabForward: ((() -> Boolean) -> Unit),
+        ) -> Unit
+    )? = null,
 ) {
     val stack by navigator.stack.collectAsState()
     val currentRoute = stack.last()
@@ -53,113 +62,174 @@ fun Shell(
             .firstNotNullOfOrNull { (it as? Route.TopLevel)?.destination }
             ?: Destination.HOME
     val spec = remember(settings.navLayout) { shellSpec(settings.navLayout) }
-    var searchQuery by remember { mutableStateOf("") }
-    var searchFocused by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    val searchState = rememberShellSearchState()
     var childTextInputFocused by remember { mutableStateOf(false) }
-    var compactSearchOpen by remember { mutableStateOf(false) }
-    var pendingSearchFocus by remember { mutableStateOf(false) }
-    val searchFocusRequester = remember { FocusRequester() }
 
-    val layoutState =
-        ShellLayoutState(
-            destinations = spec.destinations,
-            selected = selectedDestination,
-            searchQuery = searchQuery,
-            searchFocusRequester = searchFocusRequester,
-            compactSearchOpen = compactSearchOpen,
-            pendingSearchFocus = pendingSearchFocus,
+    val searchEnabled = searchContent != null || searchCallbacks != null
+    val normalizedQuery = remember(searchState.searchQuery) { normalizeSearchQuery(searchState.searchQuery) }
+    val history = searchCallbacks?.history.orEmpty()
+    val flags =
+        resolveSearchFlags(
+            searchContentPresent = searchContent != null,
+            callbacks = searchCallbacks,
+            currentRoute = currentRoute,
+            normalizedQuery = normalizedQuery,
+            searchState = searchState,
         )
+
+    val popDetailIfNeeded: () -> Unit = {
+        if (currentRoute is Route.Detail) navigator.pop()
+    }
+    val layoutState =
+        searchState.toLayoutState(
+            input =
+                SearchLayoutInput(
+                    destinations = spec.destinations,
+                    selected = selectedDestination,
+                    history = history,
+                    showRecentsPopup = flags.showRecentsPopup,
+                    showingSearch = flags.showingSearch,
+                    searchEnabled = searchEnabled,
+                ),
+            callbacks = searchCallbacks,
+            focusManager = focusManager,
+            popDetailIfNeeded = popDetailIfNeeded,
+        )
+
+    val onQueryChange: (String) -> Unit = { raw ->
+        searchState.onQueryChange(raw, popDetailIfNeeded, searchCallbacks)
+    }
+    val onSelectDestination: (Destination) -> Unit = { destination ->
+        if (searchEnabled) {
+            searchState.clear(dismissRecents = false, clearFocus = false, focusManager, searchCallbacks)
+        }
+        navigator.navigateTop(destination)
+    }
 
     Surface(
         modifier =
             modifier
                 .fillMaxSize()
                 .searchShortcut(
-                    searchFocused = searchFocused || childTextInputFocused,
-                    onTriggerSearch = {
-                        compactSearchOpen = true
-                        pendingSearchFocus = true
-                    },
+                    searchFocused = searchState.searchFocused || childTextInputFocused,
+                    onTriggerSearch = searchState::triggerSearch,
                 ),
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            when (spec.placement) {
-                NavPlacement.LEFT -> {
-                    SidebarLayout(
-                        state = layoutState,
-                        onSelect = navigator::navigateTop,
-                        onSearchQueryChange = { searchQuery = it },
-                        onSearchFocusChange = { searchFocused = it },
-                        onSearchFocusHandled = { pendingSearchFocus = false },
-                    ) {
-                        ShellRouteContent(
-                            route = currentRoute,
-                            settings = settings,
-                            onSettingsEvent = onSettingsEvent,
-                            homeContent = homeContent,
-                            discoverContent = discoverContent,
-                            addonsContent = addonsContent,
-                            onChildTextInputFocusChange = { childTextInputFocused = it },
-                            onOpenDetail = { type, id, name -> navigator.push(Route.Detail(type, id, name)) },
-                            onBack = { navigator.pop() },
-                        )
-                    }
-                }
+        ShellPlacementHost(
+            placement = spec.placement,
+            layoutState = layoutState,
+            searchState = searchState,
+            onSelectDestination = onSelectDestination,
+            onQueryChange = onQueryChange,
+        ) {
+            ShellBodySlot(
+                showingSearch = flags.showingSearch,
+                searchContent = searchContent,
+                route = currentRoute,
+                settings = settings,
+                onSettingsEvent = onSettingsEvent,
+                homeContent = homeContent,
+                discoverContent = discoverContent,
+                addonsContent = addonsContent,
+                onChildTextInputFocusChange = { childTextInputFocused = it },
+                onOpenDetail = { type, id, name -> navigator.push(Route.Detail(type, id, name)) },
+                onOpenAddonsFromSearch = {
+                    searchState.clear(dismissRecents = false, clearFocus = false, focusManager, searchCallbacks)
+                    navigator.navigateTop(Destination.ADDONS)
+                },
+                onRegisterTabForward = { searchState.tabToSearchFirstRow = it },
+                onBack = { navigator.pop() },
+            )
+        }
+    }
+}
 
-                NavPlacement.TOP -> {
-                    TopBarLayout(
-                        state = layoutState,
-                        onSelect = navigator::navigateTop,
-                        onSearchQueryChange = { searchQuery = it },
-                        onSearchFocusChange = { searchFocused = it },
-                        onOpenCompactSearch = {
-                            compactSearchOpen = true
-                            pendingSearchFocus = true
-                        },
-                        onCloseCompactSearch = {
-                            compactSearchOpen = false
-                            searchFocused = false
-                            pendingSearchFocus = false
-                        },
-                        onSearchFocusHandled = { pendingSearchFocus = false },
-                    ) {
-                        ShellRouteContent(
-                            route = currentRoute,
-                            settings = settings,
-                            onSettingsEvent = onSettingsEvent,
-                            homeContent = homeContent,
-                            discoverContent = discoverContent,
-                            addonsContent = addonsContent,
-                            onChildTextInputFocusChange = { childTextInputFocused = it },
-                            onOpenDetail = { type, id, name -> navigator.push(Route.Detail(type, id, name)) },
-                            onBack = { navigator.pop() },
-                        )
-                    }
-                }
+@Composable
+private fun ShellPlacementHost(
+    placement: NavPlacement,
+    layoutState: ShellLayoutState,
+    searchState: ShellSearchStateHolder,
+    onSelectDestination: (Destination) -> Unit,
+    onQueryChange: (String) -> Unit,
+    bodyContent: @Composable () -> Unit,
+) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        when (placement) {
+            NavPlacement.LEFT -> {
+                SidebarLayout(
+                    state = layoutState,
+                    onSelect = onSelectDestination,
+                    onSearchQueryChange = onQueryChange,
+                    onSearchFocusChange = searchState::onFocusChange,
+                    onSearchFocusHandled = { searchState.pendingSearchFocus = false },
+                    content = bodyContent,
+                )
+            }
 
-                NavPlacement.LEFT_RAIL -> {
-                    IconRailLayout(
-                        state = layoutState,
-                        onSelect = navigator::navigateTop,
-                        onSearchQueryChange = { searchQuery = it },
-                        onSearchFocusChange = { searchFocused = it },
-                        onSearchFocusHandled = { pendingSearchFocus = false },
-                    ) {
-                        ShellRouteContent(
-                            route = currentRoute,
-                            settings = settings,
-                            onSettingsEvent = onSettingsEvent,
-                            homeContent = homeContent,
-                            discoverContent = discoverContent,
-                            addonsContent = addonsContent,
-                            onChildTextInputFocusChange = { childTextInputFocused = it },
-                            onOpenDetail = { type, id, name -> navigator.push(Route.Detail(type, id, name)) },
-                            onBack = { navigator.pop() },
-                        )
-                    }
-                }
+            NavPlacement.TOP -> {
+                TopBarLayout(
+                    state = layoutState,
+                    onSelect = onSelectDestination,
+                    onSearchQueryChange = onQueryChange,
+                    onSearchFocusChange = searchState::onFocusChange,
+                    onOpenCompactSearch = searchState::triggerSearch,
+                    onCloseCompactSearch = searchState::closeCompactSearch,
+                    onSearchFocusHandled = { searchState.pendingSearchFocus = false },
+                    content = bodyContent,
+                )
+            }
+
+            NavPlacement.LEFT_RAIL -> {
+                IconRailLayout(
+                    state = layoutState,
+                    onSelect = onSelectDestination,
+                    onSearchQueryChange = onQueryChange,
+                    onSearchFocusChange = searchState::onFocusChange,
+                    onSearchFocusHandled = { searchState.pendingSearchFocus = false },
+                    content = bodyContent,
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun ShellBodySlot(
+    showingSearch: Boolean,
+    searchContent: (
+        @Composable (
+            onOpenDetail: (type: String, id: String, name: String) -> Unit,
+            onOpenAddons: () -> Unit,
+            onRegisterTabForward: ((() -> Boolean) -> Unit),
+        ) -> Unit
+    )?,
+    route: Route,
+    settings: AppSettings,
+    onSettingsEvent: (SettingsEvent) -> Unit,
+    homeContent: @Composable (onOpenDetail: (type: String, id: String, name: String) -> Unit) -> Unit,
+    discoverContent: @Composable (onOpenDetail: (type: String, id: String, name: String) -> Unit) -> Unit,
+    addonsContent: @Composable (onTextInputFocusChange: (Boolean) -> Unit) -> Unit,
+    onChildTextInputFocusChange: (Boolean) -> Unit,
+    onOpenDetail: (type: String, id: String, name: String) -> Unit,
+    onOpenAddonsFromSearch: () -> Unit,
+    onRegisterTabForward: ((() -> Boolean) -> Unit),
+    onBack: () -> Unit,
+) {
+    if (showingSearch && searchContent != null) {
+        searchContent(onOpenDetail, onOpenAddonsFromSearch, onRegisterTabForward)
+    } else {
+        ShellRouteContent(
+            route = route,
+            settings = settings,
+            onSettingsEvent = onSettingsEvent,
+            homeContent = homeContent,
+            discoverContent = discoverContent,
+            addonsContent = addonsContent,
+            onChildTextInputFocusChange = onChildTextInputFocusChange,
+            onOpenDetail = onOpenDetail,
+            onBack = onBack,
+        )
     }
 }
 

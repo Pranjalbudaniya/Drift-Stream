@@ -15,6 +15,8 @@ import com.drift.stream.platform.UrlOpener
 import com.drift.stream.presentation.addons.AddonManagerRoute
 import com.drift.stream.presentation.addons.AddonManagerViewModel
 import com.drift.stream.presentation.common.LocalPosterImageLoader
+import com.drift.stream.presentation.discover.DiscoverRoute
+import com.drift.stream.presentation.discover.DiscoverViewModel
 import com.drift.stream.presentation.home.HomeRoute
 import com.drift.stream.presentation.home.HomeViewModel
 import com.drift.stream.presentation.navigation.Destination
@@ -36,6 +38,7 @@ fun App(
     settingsViewModel: SettingsViewModel = koinViewModel(),
     addonManagerViewModel: AddonManagerViewModel = koinViewModel(),
     homeViewModel: HomeViewModel = koinViewModel(),
+    discoverViewModel: DiscoverViewModel = koinViewModel(),
     urlOpener: UrlOpener = koinInject(),
     clipboardWriter: ClipboardWriter = koinInject(),
     imageLoader: ImageLoader = koinInject(),
@@ -65,6 +68,13 @@ fun App(
                             homeContent = { onOpenDetail ->
                                 HomeRoute(
                                     viewModel = homeViewModel,
+                                    onOpenDetail = onOpenDetail,
+                                    onOpenAddons = { navigator.navigateTop(Destination.ADDONS) },
+                                )
+                            },
+                            discoverContent = { onOpenDetail ->
+                                DiscoverRoute(
+                                    viewModel = discoverViewModel,
                                     onOpenDetail = onOpenDetail,
                                     onOpenAddons = { navigator.navigateTop(Destination.ADDONS) },
                                 )

@@ -38,6 +38,9 @@ fun Shell(
     homeContent: @Composable (onOpenDetail: (type: String, id: String, name: String) -> Unit) -> Unit = {
         PlaceholderScreen(destination = Destination.HOME)
     },
+    discoverContent: @Composable (onOpenDetail: (type: String, id: String, name: String) -> Unit) -> Unit = {
+        PlaceholderScreen(destination = Destination.DISCOVER)
+    },
     addonsContent: @Composable (onTextInputFocusChange: (Boolean) -> Unit) -> Unit = {
         PlaceholderScreen(destination = Destination.ADDONS)
     },
@@ -94,6 +97,7 @@ fun Shell(
                             settings = settings,
                             onSettingsEvent = onSettingsEvent,
                             homeContent = homeContent,
+                            discoverContent = discoverContent,
                             addonsContent = addonsContent,
                             onChildTextInputFocusChange = { childTextInputFocused = it },
                             onOpenDetail = { type, id, name -> navigator.push(Route.Detail(type, id, name)) },
@@ -124,6 +128,7 @@ fun Shell(
                             settings = settings,
                             onSettingsEvent = onSettingsEvent,
                             homeContent = homeContent,
+                            discoverContent = discoverContent,
                             addonsContent = addonsContent,
                             onChildTextInputFocusChange = { childTextInputFocused = it },
                             onOpenDetail = { type, id, name -> navigator.push(Route.Detail(type, id, name)) },
@@ -145,6 +150,7 @@ fun Shell(
                             settings = settings,
                             onSettingsEvent = onSettingsEvent,
                             homeContent = homeContent,
+                            discoverContent = discoverContent,
                             addonsContent = addonsContent,
                             onChildTextInputFocusChange = { childTextInputFocused = it },
                             onOpenDetail = { type, id, name -> navigator.push(Route.Detail(type, id, name)) },
@@ -163,6 +169,7 @@ private fun ShellRouteContent(
     settings: AppSettings,
     onSettingsEvent: (SettingsEvent) -> Unit,
     homeContent: @Composable (onOpenDetail: (type: String, id: String, name: String) -> Unit) -> Unit,
+    discoverContent: @Composable (onOpenDetail: (type: String, id: String, name: String) -> Unit) -> Unit,
     addonsContent: @Composable (onTextInputFocusChange: (Boolean) -> Unit) -> Unit,
     onChildTextInputFocusChange: (Boolean) -> Unit,
     onOpenDetail: (type: String, id: String, name: String) -> Unit,
@@ -175,6 +182,7 @@ private fun ShellRouteContent(
                 settings = settings,
                 onSettingsEvent = onSettingsEvent,
                 homeContent = homeContent,
+                discoverContent = discoverContent,
                 addonsContent = addonsContent,
                 onChildTextInputFocusChange = onChildTextInputFocusChange,
                 onOpenDetail = onOpenDetail,
@@ -196,6 +204,7 @@ private fun ShellDestinationContent(
     settings: AppSettings,
     onSettingsEvent: (SettingsEvent) -> Unit,
     homeContent: @Composable (onOpenDetail: (type: String, id: String, name: String) -> Unit) -> Unit,
+    discoverContent: @Composable (onOpenDetail: (type: String, id: String, name: String) -> Unit) -> Unit,
     addonsContent: @Composable (onTextInputFocusChange: (Boolean) -> Unit) -> Unit,
     onChildTextInputFocusChange: (Boolean) -> Unit,
     onOpenDetail: (type: String, id: String, name: String) -> Unit,
@@ -203,11 +212,12 @@ private fun ShellDestinationContent(
     when (destination) {
         Destination.HOME -> homeContent(onOpenDetail)
 
+        Destination.DISCOVER -> discoverContent(onOpenDetail)
+
         Destination.SETTINGS -> SettingsScreen(settings = settings, onEvent = onSettingsEvent)
 
         Destination.ADDONS -> addonsContent(onChildTextInputFocusChange)
 
-        Destination.DISCOVER,
         Destination.LIBRARY,
         Destination.DOWNLOADS,
         -> PlaceholderScreen(destination = destination)

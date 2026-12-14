@@ -24,6 +24,12 @@ object HomeIcons {
             pathData = "M10,6L8.59,7.41 13.17,12l-4.58,4.59L10,18l6,-6z",
         )
 
+    val ExpandMore: ImageVector =
+        materialIcon(
+            name = "Expand",
+            pathData = "M16.59,8.59L12,13.17 7.41,8.59 6,10l6,6 6,-6z",
+        )
+
     val Star: ImageVector =
         materialIcon(
             name = "Rating",

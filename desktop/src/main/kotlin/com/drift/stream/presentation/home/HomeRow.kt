@@ -59,6 +59,7 @@ import com.drift.stream.presentation.poster.PosterCard
 import com.drift.stream.presentation.poster.PosterCardModel
 import com.drift.stream.presentation.poster.PosterHoverConfig
 import com.drift.stream.presentation.poster.PosterMenuActions
+import com.drift.stream.presentation.poster.toPosterCardModel
 import com.drift.stream.presentation.theme.DriftTheme
 import com.drift.stream.presentation.theme.LocalInputModality
 import com.drift.stream.presentation.theme.tokens.icons.HomeIcons
@@ -381,18 +382,3 @@ internal fun pageTargetIndex(
         (listState.firstVisibleItemIndex - step).coerceAtLeast(0)
     }
 }
-
-private fun MetaPreview.toPosterCardModel(
-    mark: PosterMark?,
-    inWatchlist: Boolean,
-): PosterCardModel =
-    PosterCardModel(
-        id = id,
-        title = name,
-        posterUrl = poster,
-        shape = posterShape,
-        releaseInfo = releaseInfo,
-        rating = imdbRating,
-        mark = mark,
-        inWatchlist = inWatchlist,
-    )

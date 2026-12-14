@@ -53,11 +53,10 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import com.drift.stream.domain.model.MetaPreview
 import com.drift.stream.domain.model.PosterMark
 import com.drift.stream.domain.model.PosterShape
 import com.drift.stream.presentation.common.PosterImage
-import com.drift.stream.presentation.home.HomeFocusController
-import com.drift.stream.presentation.home.cardKeyNavigation
 import com.drift.stream.presentation.navigation.driftFocusRing
 import com.drift.stream.presentation.theme.DriftTheme
 import com.drift.stream.presentation.theme.LocalInputModality
@@ -102,7 +101,7 @@ fun PosterCard(
     modifier: Modifier = Modifier,
     rowKey: String = "",
     index: Int = 0,
-    focusController: HomeFocusController? = null,
+    focusController: PosterFocusController? = null,
     cardAccessibilityDescription: String? = null,
     menuActions: PosterMenuActions? = null,
     hoverConfig: PosterHoverConfig? = null,
@@ -512,3 +511,19 @@ private fun Modifier.posterContextMenuTrigger(
         }
     }
 }
+
+internal fun MetaPreview.toPosterCardModel(
+    mark: PosterMark?,
+    inWatchlist: Boolean,
+    shape: PosterShape = posterShape,
+): PosterCardModel =
+    PosterCardModel(
+        id = id,
+        title = name,
+        posterUrl = poster,
+        shape = shape,
+        releaseInfo = releaseInfo,
+        rating = imdbRating,
+        mark = mark,
+        inWatchlist = inWatchlist,
+    )

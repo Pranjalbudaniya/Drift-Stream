@@ -19,8 +19,8 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import com.drift.stream.presentation.poster.PosterFocusController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -56,7 +56,7 @@ class HomeFocusController(
     private val columnState: LazyListState,
     private val scope: CoroutineScope,
     private val focusManager: FocusManager,
-) {
+) : PosterFocusController {
     private val rowMetaByKey = mutableMapOf<String, FocusableRowMeta>()
     private var orderedRows: List<FocusableRowMeta> = emptyList()
     private var orderedColumnTabs: List<String> = emptyList()
@@ -82,12 +82,12 @@ class HomeFocusController(
         }
     }
 
-    fun requesterFor(
+    override fun requesterFor(
         rowKey: String,
         index: Int,
     ): FocusRequester = cardRequesters.getOrPut(CardFocusKey(rowKey, index)) { FocusRequester() }
 
-    fun setAttached(
+    override fun setAttached(
         rowKey: String,
         index: Int,
         isAttached: Boolean,
@@ -100,14 +100,14 @@ class HomeFocusController(
         }
     }
 
-    fun recordFocused(
+    override fun recordFocused(
         rowKey: String,
         index: Int,
     ) {
         activeIndexByRow[rowKey] = index
     }
 
-    fun canAcceptFocus(
+    override fun canAcceptFocus(
         rowKey: String,
         index: Int,
     ): Boolean = tabEscapeRowKey != rowKey || index == tabEscapeKeepCol
@@ -126,7 +126,7 @@ class HomeFocusController(
         return true
     }
 
-    fun handleCardKeyEvent(
+    override fun handleCardKeyEvent(
         rowKey: String,
         index: Int,
         event: KeyEvent,
@@ -277,23 +277,4 @@ private fun isItemFullyVisible(
     val start = listState.layoutInfo.viewportStartOffset
     val end = listState.layoutInfo.viewportEndOffset
     return info.offset >= start && (info.offset + info.size) <= end
-}
-
-internal fun Modifier.cardKeyNavigation(
-    controller: HomeFocusController?,
-    rowKey: String,
-    index: Int,
-    onActivate: () -> Unit,
-    onDelete: (() -> Unit)? = null,
-): Modifier {
-    if (controller == null) return this
-    return onPreviewKeyEvent { event ->
-        controller.handleCardKeyEvent(
-            rowKey = rowKey,
-            index = index,
-            event = event,
-            onActivate = onActivate,
-            onDelete = onDelete,
-        )
-    }
 }

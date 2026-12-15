@@ -121,6 +121,7 @@ fun App(
                                     id = id,
                                     name = name,
                                     onBack = onBack,
+                                    onOpenAddons = { navigator.navigateTop(Destination.ADDONS) },
                                 )
                             },
                         )

@@ -354,12 +354,14 @@ private fun WatchlistControl(
                             openShortcut
                         }.semantics { contentDescription = toggleDesc },
             ) {
-                Icon(
-                    imageVector = if (inWatchlist) HomeIcons.Check else HomeIcons.Add,
-                    contentDescription = null,
-                    modifier = Modifier.size(ButtonDefaults.IconSize),
-                )
-                Spacer(modifier = Modifier.width(spacing.xs))
+                if (inWatchlist) {
+                    Icon(
+                        imageVector = HomeIcons.Check,
+                        contentDescription = null,
+                        modifier = Modifier.size(ButtonDefaults.IconSize),
+                    )
+                    Spacer(modifier = Modifier.width(spacing.xs))
+                }
                 Text(
                     text = buttonLabel,
                     maxLines = 1,

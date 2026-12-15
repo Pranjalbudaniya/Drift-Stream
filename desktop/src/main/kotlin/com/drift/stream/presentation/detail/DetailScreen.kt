@@ -233,9 +233,9 @@ private fun DetailContentList(
 
     val centeredItemModifier =
         Modifier
-            .fillMaxWidth()
             .padding(horizontal = spacing.xl)
             .widthIn(max = dimensions.detailContentMaxWidth)
+            .fillMaxWidth()
 
     LazyColumn(
         state = listState,

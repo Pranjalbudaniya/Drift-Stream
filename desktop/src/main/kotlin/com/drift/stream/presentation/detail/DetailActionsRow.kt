@@ -1,6 +1,9 @@
 package com.drift.stream.presentation.detail
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -8,15 +11,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -42,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -59,9 +64,11 @@ import com.drift.stream.presentation.navigation.driftFocusRing
 import com.drift.stream.presentation.theme.DriftTheme
 import com.drift.stream.presentation.theme.LocalInputModality
 import com.drift.stream.presentation.theme.tokens.icons.HomeIcons
+import com.drift.stream.presentation.theme.tokens.icons.NavIcons
 import com.drift.stream.presentation.theme.trackInputModality
 import com.drift.stream.resources.Res
 import com.drift.stream.resources.detail_choose_source_a11y
+import com.drift.stream.resources.detail_download
 import com.drift.stream.resources.detail_play
 import com.drift.stream.resources.detail_trailer
 import com.drift.stream.resources.detail_watch_options
@@ -73,12 +80,15 @@ import com.drift.stream.resources.detail_watchlist_remove_desc
 import com.drift.stream.resources.list_status_remove
 import org.jetbrains.compose.resources.stringResource
 
+private const val PILL_HALF_PERCENT = 50
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DetailActionsRow(
     state: DetailUiState.Content,
     watchlistMenuOpen: Boolean,
     onWatchlistMenuOpenChange: (Boolean) -> Unit,
+    onDownloadClick: () -> Unit,
     onEvent: (DetailEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -138,6 +148,31 @@ internal fun DetailActionsRow(
             onDismiss = { onEvent(DetailEvent.DismissWatchOptions) },
             onAction = { onEvent(DetailEvent.ApplyWatchAction(it)) },
         )
+
+        if (state.meta.type.equals("movie", ignoreCase = true)) {
+            var downloadFocused by remember { mutableStateOf(false) }
+            OutlinedButton(
+                onClick = onDownloadClick,
+                shape = DriftTheme.shapes.button,
+                modifier =
+                    Modifier
+                        .onFocusChanged { downloadFocused = it.isFocused }
+                        .driftFocusRing(focused = downloadFocused, shape = DriftTheme.shapes.button)
+                        .pointerHoverIcon(PointerIcon.Hand),
+            ) {
+                Icon(
+                    imageVector = NavIcons.Downloads,
+                    contentDescription = null,
+                    modifier = Modifier.size(ButtonDefaults.IconSize),
+                )
+                Spacer(modifier = Modifier.width(spacing.xs))
+                Text(
+                    text = stringResource(Res.string.detail_download),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }
 
@@ -333,59 +368,94 @@ private fun WatchlistControl(
         }
     val menuDesc = stringResource(Res.string.detail_watchlist_menu_desc, title)
 
-    Box {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(dimensions.detailSplitButtonGap),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedButton(
-                onClick = onToggleWatchlist,
-                shape = DriftTheme.shapes.button,
-                modifier =
-                    Modifier
-                        .onFocusChanged { toggleFocused = it.isFocused }
-                        .driftFocusRing(focused = toggleFocused, shape = DriftTheme.shapes.button)
-                        .pointerHoverIcon(PointerIcon.Hand)
-                        .onPreviewKeyEvent { event ->
-                            val openShortcut = event.isContextMenuShortcut()
-                            if (openShortcut) {
-                                onMenuOpenChange(true)
-                            }
-                            openShortcut
-                        }.semantics { contentDescription = toggleDesc },
-            ) {
-                if (inWatchlist) {
-                    Icon(
-                        imageVector = HomeIcons.Check,
-                        contentDescription = null,
-                        modifier = Modifier.size(ButtonDefaults.IconSize),
-                    )
-                    Spacer(modifier = Modifier.width(spacing.xs))
-                }
-                Text(
-                    text = buttonLabel,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+    val leftHalfShape = RoundedCornerShape(topStartPercent = PILL_HALF_PERCENT, bottomStartPercent = PILL_HALF_PERCENT)
+    val rightHalfShape = RoundedCornerShape(topEndPercent = PILL_HALF_PERCENT, bottomEndPercent = PILL_HALF_PERCENT)
+    val toggleInteraction = remember { MutableInteractionSource() }
+    val menuInteraction = remember { MutableInteractionSource() }
 
-            OutlinedButton(
-                onClick = { onMenuOpenChange(true) },
-                shape = DriftTheme.shapes.button,
-                contentPadding = PaddingValues(horizontal = spacing.sm),
-                modifier =
-                    Modifier
-                        .focusRequester(menuTriggerRequester)
-                        .onFocusChanged { menuButtonFocused = it.isFocused }
-                        .driftFocusRing(focused = menuButtonFocused, shape = DriftTheme.shapes.button)
-                        .pointerHoverIcon(PointerIcon.Hand)
-                        .semantics { contentDescription = menuDesc },
+    Box {
+        Surface(
+            shape = DriftTheme.shapes.button,
+            color = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.primary,
+            border = BorderStroke(dimensions.detailChipBorderWidth, MaterialTheme.colorScheme.outline),
+            modifier = Modifier.height(ButtonDefaults.MinHeight),
+        ) {
+            Row(
+                modifier = Modifier.height(IntrinsicSize.Min),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = HomeIcons.ExpandMore,
-                    contentDescription = null,
-                    modifier = Modifier.size(dimensions.detailActionIconSize),
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier =
+                        Modifier
+                            .fillMaxHeight()
+                            .clip(leftHalfShape)
+                            .onFocusChanged { toggleFocused = it.isFocused }
+                            .driftFocusRing(focused = toggleFocused, shape = leftHalfShape)
+                            .pointerHoverIcon(PointerIcon.Hand)
+                            .clickable(
+                                interactionSource = toggleInteraction,
+                                indication = null,
+                                role = Role.Button,
+                                onClick = onToggleWatchlist,
+                            ).onPreviewKeyEvent { event ->
+                                val openShortcut = event.isContextMenuShortcut()
+                                if (openShortcut) {
+                                    onMenuOpenChange(true)
+                                }
+                                openShortcut
+                            }.semantics { contentDescription = toggleDesc }
+                            .padding(start = spacing.lg, end = spacing.md),
+                ) {
+                    if (inWatchlist) {
+                        Icon(
+                            imageVector = HomeIcons.Check,
+                            contentDescription = null,
+                            modifier = Modifier.size(ButtonDefaults.IconSize),
+                        )
+                        Spacer(modifier = Modifier.width(spacing.xs))
+                    }
+                    Text(
+                        text = buttonLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+
+                Box(
+                    modifier =
+                        Modifier
+                            .width(dimensions.detailChipBorderWidth)
+                            .fillMaxHeight()
+                            .background(MaterialTheme.colorScheme.outlineVariant),
                 )
+
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier =
+                        Modifier
+                            .fillMaxHeight()
+                            .clip(rightHalfShape)
+                            .focusRequester(menuTriggerRequester)
+                            .onFocusChanged { menuButtonFocused = it.isFocused }
+                            .driftFocusRing(focused = menuButtonFocused, shape = rightHalfShape)
+                            .pointerHoverIcon(PointerIcon.Hand)
+                            .clickable(
+                                interactionSource = menuInteraction,
+                                indication = null,
+                                role = Role.Button,
+                                onClick = { onMenuOpenChange(true) },
+                            ).semantics { contentDescription = menuDesc }
+                            .padding(start = spacing.sm, end = spacing.md),
+                ) {
+                    Icon(
+                        imageVector = HomeIcons.ExpandMore,
+                        contentDescription = null,
+                        modifier = Modifier.size(dimensions.detailActionIconSize),
+                    )
+                }
             }
         }
 

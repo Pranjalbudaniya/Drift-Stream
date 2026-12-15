@@ -90,8 +90,10 @@ import com.drift.stream.presentation.navigation.driftFocusRing
 import com.drift.stream.presentation.theme.DriftTheme
 import com.drift.stream.presentation.theme.LocalInputModality
 import com.drift.stream.presentation.theme.tokens.icons.HomeIcons
+import com.drift.stream.presentation.theme.tokens.icons.NavIcons
 import com.drift.stream.presentation.theme.trackInputModality
 import com.drift.stream.resources.Res
+import com.drift.stream.resources.detail_download_desc
 import com.drift.stream.resources.detail_episode_count
 import com.drift.stream.resources.detail_episode_title
 import com.drift.stream.resources.detail_mark_as_unwatched
@@ -101,6 +103,7 @@ import com.drift.stream.resources.detail_not_released
 import com.drift.stream.resources.detail_play
 import com.drift.stream.resources.detail_season_count
 import com.drift.stream.resources.detail_seasons_episodes_summary
+import com.drift.stream.resources.poster_mark_watched
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -111,6 +114,7 @@ private const val MAX_FOCUS_WAIT_FRAMES = 6
 private const val UNRELEASED_EPISODE_ALPHA = 0.55f
 private const val EPISODE_OVERVIEW_MAX_LINES = 2
 private const val EPISODE_MENU_ITEMS_COUNT = 2
+private const val DISABLED_ICON_ALPHA = 0.38f
 
 @Stable
 internal class EpisodeListFocusController(
@@ -274,6 +278,7 @@ internal data class EpisodeListSectionConfig(
     val onSelectSeason: (Int?) -> Unit,
     val onPlayEpisode: (String) -> Unit,
     val onToggleWatched: (String) -> Unit,
+    val onDownloadEpisode: (String) -> Unit,
     val nowMillis: Long,
     val containerModifier: Modifier,
 )
@@ -298,25 +303,12 @@ private fun isLazyItemFullyVisible(
 internal fun LazyListScope.episodeListSection(config: EpisodeListSectionConfig) {
     if (config.seasons.isNotEmpty()) {
         item(key = "series_seasons") {
-            val totalEpisodes = remember(config.seasons) { config.seasons.sumOf { it.episodes.size } }
-            val seasonsText =
-                pluralStringResource(Res.plurals.detail_season_count, config.seasons.size, config.seasons.size)
-            val episodesText = pluralStringResource(Res.plurals.detail_episode_count, totalEpisodes, totalEpisodes)
-            Column(
+            SeriesSeasonHeader(
+                seasons = config.seasons,
+                selectedSeason = config.selectedSeason,
+                onSelectSeason = config.onSelectSeason,
                 modifier = config.containerModifier,
-                verticalArrangement = Arrangement.spacedBy(DriftTheme.spacing.xs),
-            ) {
-                Text(
-                    text = stringResource(Res.string.detail_seasons_episodes_summary, seasonsText, episodesText),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                SeasonTabsRow(
-                    seasons = config.seasons,
-                    selectedSeason = config.selectedSeason,
-                    onSelectSeason = config.onSelectSeason,
-                )
-            }
+            )
         }
     }
 
@@ -353,8 +345,36 @@ internal fun LazyListScope.episodeListSection(config: EpisodeListSectionConfig) 
                 focusController = config.focusController,
                 onPlay = { config.onPlayEpisode(video.id) },
                 onToggleWatched = { config.onToggleWatched(video.id) },
+                onDownload = { config.onDownloadEpisode(video.id) },
             )
         }
+    }
+}
+
+@Composable
+private fun SeriesSeasonHeader(
+    seasons: List<SeasonGroup>,
+    selectedSeason: Int?,
+    onSelectSeason: (Int?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val totalEpisodes = remember(seasons) { seasons.sumOf { it.episodes.size } }
+    val seasonsText = pluralStringResource(Res.plurals.detail_season_count, seasons.size, seasons.size)
+    val episodesText = pluralStringResource(Res.plurals.detail_episode_count, totalEpisodes, totalEpisodes)
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(DriftTheme.spacing.xs),
+    ) {
+        Text(
+            text = stringResource(Res.string.detail_seasons_episodes_summary, seasonsText, episodesText),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        SeasonTabsRow(
+            seasons = seasons,
+            selectedSeason = selectedSeason,
+            onSelectSeason = onSelectSeason,
+        )
     }
 }
 
@@ -500,6 +520,7 @@ private fun EpisodeRowCard(
     focusController: EpisodeListFocusController,
     onPlay: () -> Unit,
     onToggleWatched: () -> Unit,
+    onDownload: () -> Unit,
 ) {
     val dimensions = DriftTheme.dimensions
     val cardShape = DriftTheme.shapes.card
@@ -593,8 +614,7 @@ private fun EpisodeRowCard(
                 progress = progress,
                 isReleased = isReleased,
                 isWatched = isWatched,
-                toggleLabel = toggleLabel,
-                onToggleWatched = onToggleWatched,
+                onDownload = onDownload,
             )
 
             EpisodeContextMenu(
@@ -623,8 +643,7 @@ private fun EpisodeRowContent(
     progress: EpisodeProgress?,
     isReleased: Boolean,
     isWatched: Boolean,
-    toggleLabel: String,
-    onToggleWatched: () -> Unit,
+    onDownload: () -> Unit,
 ) {
     val spacing = DriftTheme.spacing
     val dimensions = DriftTheme.dimensions
@@ -641,15 +660,37 @@ private fun EpisodeRowContent(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(spacing.md),
     ) {
-        PosterImage(
-            url = video.thumbnail,
-            name = video.title,
-            contentDescription = null,
+        Box(
             modifier =
                 Modifier
                     .size(width = dimensions.detailEpisodeThumbWidth, height = dimensions.detailEpisodeThumbHeight)
                     .clip(DriftTheme.shapes.poster),
-        )
+        ) {
+            PosterImage(
+                url = video.thumbnail,
+                name = video.title,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (isWatched) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(spacing.xs)
+                            .size(dimensions.posterBadgeSize)
+                            .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                ) {
+                    Icon(
+                        imageVector = HomeIcons.Check,
+                        contentDescription = stringResource(Res.string.poster_mark_watched),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(dimensions.posterBadgeIconSize),
+                    )
+                }
+            }
+        }
 
         Column(
             modifier = Modifier.weight(1f),
@@ -708,58 +749,47 @@ private fun EpisodeRowContent(
             }
         }
 
-        EpisodeWatchedCheckButton(
-            isWatched = isWatched,
-            contentDescriptionLabel = toggleLabel,
-            onToggleWatched = onToggleWatched,
+        EpisodeDownloadButton(
+            title = video.title,
+            enabled = isReleased,
+            onDownload = onDownload,
         )
     }
 }
 
 @Composable
-private fun EpisodeWatchedCheckButton(
-    isWatched: Boolean,
-    contentDescriptionLabel: String,
-    onToggleWatched: () -> Unit,
+private fun EpisodeDownloadButton(
+    title: String,
+    enabled: Boolean,
+    onDownload: () -> Unit,
 ) {
     val dimensions = DriftTheme.dimensions
-    val containerColor =
-        if (isWatched) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.surface
-        }
-    val border =
-        if (isWatched) {
-            null
-        } else {
-            BorderStroke(dimensions.detailChipBorderWidth, MaterialTheme.colorScheme.outlineVariant)
-        }
+    val downloadDesc = stringResource(Res.string.detail_download_desc, title)
     val iconTint =
-        if (isWatched) {
-            MaterialTheme.colorScheme.primary
-        } else {
+        if (enabled) {
             MaterialTheme.colorScheme.onSurfaceVariant
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = DISABLED_ICON_ALPHA)
         }
 
     Surface(
         shape = CircleShape,
-        color = containerColor,
-        border = border,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(dimensions.detailChipBorderWidth, MaterialTheme.colorScheme.outlineVariant),
         modifier =
             Modifier
                 .size(dimensions.detailCheckButtonSize)
                 .clip(CircleShape)
                 .focusProperties { canFocus = false }
-                .pointerHoverIcon(PointerIcon.Hand)
+                .then(if (enabled) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
                 .semantics {
                     role = Role.Button
-                    contentDescription = contentDescriptionLabel
-                }.clickable(onClick = onToggleWatched),
+                    contentDescription = downloadDesc
+                }.clickable(enabled = enabled, onClick = onDownload),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
-                imageVector = HomeIcons.Check,
+                imageVector = NavIcons.Downloads,
                 contentDescription = null,
                 tint = iconTint,
                 modifier = Modifier.size(dimensions.detailCheckIconSize),

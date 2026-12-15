@@ -50,6 +50,10 @@ import com.drift.stream.domain.settings.AppSettings
 import com.drift.stream.domain.settings.ThemeMode
 import com.drift.stream.domain.usecase.cleanNames
 import com.drift.stream.presentation.theme.DriftTheme
+import com.drift.stream.resources.Res
+import com.drift.stream.resources.detail_downloads_coming_soon
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 private const val PREVIEW_POSITION_MS = 10_000L
 private const val PREVIEW_DURATION_MS = 60_000L
@@ -74,6 +78,13 @@ fun DetailScreen(
     val spacing = DriftTheme.spacing
     val dimensions = DriftTheme.dimensions
     val contentKey = (uiState as? DetailUiState.Content)?.meta?.id
+    val downloadsPlaceholderMessage = stringResource(Res.string.detail_downloads_coming_soon)
+    val snackScope = rememberCoroutineScope()
+    val onDownloadAction: (String?) -> Unit = {
+        snackScope.launch {
+            snackbarHostState.showSnackbar(downloadsPlaceholderMessage)
+        }
+    }
     var watchlistMenuOpen by remember(contentKey) { mutableStateOf(false) }
     var openEpisodeMenuVideoId by remember(contentKey) { mutableStateOf<String?>(null) }
     val hasModalOpen = hasOpenDetailOverlay(uiState, watchlistMenuOpen, openEpisodeMenuVideoId)
@@ -146,6 +157,7 @@ fun DetailScreen(
                         onWatchlistMenuOpenChange = { watchlistMenuOpen = it },
                         openEpisodeMenuVideoId = openEpisodeMenuVideoId,
                         onOpenEpisodeMenuChange = { openEpisodeMenuVideoId = it },
+                        onDownload = onDownloadAction,
                         onEvent = onEvent,
                         nowMillis = nowMillis,
                     )
@@ -191,6 +203,7 @@ private fun DetailContentList(
     onWatchlistMenuOpenChange: (Boolean) -> Unit,
     openEpisodeMenuVideoId: String?,
     onOpenEpisodeMenuChange: (String?) -> Unit,
+    onDownload: (String?) -> Unit,
     onEvent: (DetailEvent) -> Unit,
     nowMillis: Long,
 ) {
@@ -250,6 +263,7 @@ private fun DetailContentList(
                 headerHeight = headerHeight,
                 watchlistMenuOpen = watchlistMenuOpen,
                 onWatchlistMenuOpenChange = onWatchlistMenuOpenChange,
+                onDownloadClick = { onDownload(null) },
                 onEvent = onEvent,
             )
         }
@@ -287,6 +301,7 @@ private fun DetailContentList(
                         onSelectSeason = { onEvent(DetailEvent.SelectSeason(it)) },
                         onPlayEpisode = { onEvent(DetailEvent.PlayEpisode(it)) },
                         onToggleWatched = { onEvent(DetailEvent.ToggleWatched(it)) },
+                        onDownloadEpisode = { videoId -> onDownload(videoId) },
                         nowMillis = nowMillis,
                         containerModifier = centeredItemModifier,
                     ),

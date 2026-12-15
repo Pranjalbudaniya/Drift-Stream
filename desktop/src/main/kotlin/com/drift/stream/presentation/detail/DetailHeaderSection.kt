@@ -61,6 +61,7 @@ internal fun DetailHeaderSection(
     headerHeight: Dp,
     watchlistMenuOpen: Boolean,
     onWatchlistMenuOpenChange: (Boolean) -> Unit,
+    onDownloadClick: () -> Unit,
     onEvent: (DetailEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -98,6 +99,7 @@ internal fun DetailHeaderSection(
                     state = state,
                     watchlistMenuOpen = watchlistMenuOpen,
                     onWatchlistMenuOpenChange = onWatchlistMenuOpenChange,
+                    onDownloadClick = onDownloadClick,
                     onEvent = onEvent,
                     modifier = Modifier.weight(1f).padding(top = infoTopOffset),
                 )
@@ -182,6 +184,7 @@ private fun DetailHeaderInfoColumn(
     state: DetailUiState.Content,
     watchlistMenuOpen: Boolean,
     onWatchlistMenuOpenChange: (Boolean) -> Unit,
+    onDownloadClick: () -> Unit,
     onEvent: (DetailEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -216,6 +219,7 @@ private fun DetailHeaderInfoColumn(
             state = state,
             watchlistMenuOpen = watchlistMenuOpen,
             onWatchlistMenuOpenChange = onWatchlistMenuOpenChange,
+            onDownloadClick = onDownloadClick,
             onEvent = onEvent,
         )
 

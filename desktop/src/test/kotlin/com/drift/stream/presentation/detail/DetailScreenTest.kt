@@ -366,6 +366,7 @@ class DetailScreenTest {
             }
 
             onNodeWithText("Trailer").assertDoesNotExist()
+            onNodeWithText("Download").assertIsDisplayed()
 
             state = state.copy(trailerUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ")
             waitForIdle()
@@ -497,6 +498,7 @@ class DetailScreenTest {
             }
 
             onNodeWithText("Season 1").assertIsDisplayed()
+            onNodeWithText("Download").assertDoesNotExist()
             onNodeWithText("Season 2").assertIsDisplayed().performClick()
             waitForIdle()
             assertEquals(listOf(DetailEvent.SelectSeason(2)), events)
@@ -519,16 +521,17 @@ class DetailScreenTest {
         }
 
     @Test
-    fun DE8_episodeRow_showsTitleProgressCheck_rowPlaysAndCheckTogglesOnly() =
+    fun DE8_episodeRow_showsTitleProgressDownloadAndWatched_rowPlaysAndDownloadDoesNotPlay() =
         runComposeUiTest {
             val events = mutableListOf<DetailEvent>()
             val ep1 = Video("tt2:1:1", "Pilot", "2020-01-01", 1, 1, null, "First ep")
-            val meta = sampleSeriesMeta(videos = listOf(ep1))
+            val ep2 = Video("tt2:1:2", "Second", "2020-01-08", 1, 2, null, "Done ep")
+            val meta = sampleSeriesMeta(videos = listOf(ep1, ep2))
             val state =
                 DetailUiState.Content(
                     meta = meta,
                     source = MetaSource.FRESH,
-                    seasons = listOf(SeasonGroup(1, listOf(ep1))),
+                    seasons = listOf(SeasonGroup(1, listOf(ep1, ep2))),
                     selectedSeason = 1,
                     episodeProgress =
                         mapOf(
@@ -540,6 +543,14 @@ class DetailScreenTest {
                                     watched = false,
                                     updatedAt = 1_000L,
                                 ),
+                            "tt2:1:2" to
+                                EpisodeProgress(
+                                    videoId = "tt2:1:2",
+                                    positionMs = 600_000L,
+                                    durationMs = 600_000L,
+                                    watched = true,
+                                    updatedAt = 2_000L,
+                                ),
                         ),
                     primaryPlay = PrimaryPlayState.Ready(PlayIntent.Start, "tt2:1:1"),
                 )
@@ -548,17 +559,21 @@ class DetailScreenTest {
                 TestDetailHost(uiState = state, imageLoader = fakeImageLoader, onEvent = { events.add(it) })
             }
 
-            onNodeWithText("E1 · Pilot").assertIsDisplayed()
-            onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(0.5f, 0f..1f))).assertIsDisplayed()
-
-            onNodeWithContentDescription("Mark as watched").assertIsDisplayed().performClick()
-            waitForIdle()
-            assertEquals(listOf(DetailEvent.ToggleWatched("tt2:1:1")), events)
-
-            events.clear()
-            onNodeWithText("E1 · Pilot").performClick()
+            onNodeWithText("E1 · Pilot").assertIsDisplayed().performClick()
             waitForIdle()
             assertEquals(listOf(DetailEvent.PlayEpisode("tt2:1:1")), events)
+            events.clear()
+
+            onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(0.5f, 0f..1f))).assertIsDisplayed()
+
+            onNodeWithContentDescription("Download Pilot").assertIsDisplayed().performClick()
+            waitForIdle()
+            onNodeWithText("Downloads arrive with PC09").assertIsDisplayed()
+            assertTrue(events.isEmpty())
+
+            onNode(hasScrollAction()).performScrollToNode(hasText("E2 · Second"))
+            waitForIdle()
+            onNodeWithContentDescription("Watched", useUnmergedTree = true).assertIsDisplayed()
         }
 
     @Test

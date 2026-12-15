@@ -249,6 +249,9 @@
     <string name="detail_btn_all">All</string>
     <string name="detail_show_all_desc">Show all %1$s</string>
     <string name="detail_close">Close</string>
+    <string name="detail_download">Download</string>
+    <string name="detail_download_desc">Download %1$s</string>
+    <string name="detail_downloads_coming_soon">Downloads arrive with PC09</string>
     <string name="list_status_remove">Remove from watchlist</string>
     <string name="watch_options_add_watchlist">Add to watchlist</string>
     <string name="watch_options_remove_watchlist">Remove from watchlist</string>

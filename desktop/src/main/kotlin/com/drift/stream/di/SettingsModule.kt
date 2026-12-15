@@ -10,6 +10,8 @@ import com.drift.stream.domain.settings.AppSettingsRepository
 import com.drift.stream.platform.ensureDataDir
 import com.drift.stream.presentation.addons.AddonManagerViewModel
 import com.drift.stream.presentation.discover.DiscoverViewModel
+import com.drift.stream.presentation.feature.detail.DetailDependencies
+import com.drift.stream.presentation.feature.detail.DetailViewModel
 import com.drift.stream.presentation.home.HomeRepositories
 import com.drift.stream.presentation.home.HomeViewModel
 import com.drift.stream.presentation.search.SearchRepositories
@@ -86,6 +88,18 @@ val settingsModule =
                     ),
                 loader = get(),
                 dispatcher = get<CoroutineDispatcher>(IoDispatcher),
+            )
+        }
+        viewModel { (type: String, id: String) ->
+            DetailViewModel(
+                type = type,
+                id = id,
+                dependencies =
+                    DetailDependencies(
+                        metaRepository = get(),
+                        libraryRepository = get(),
+                        progressRepository = get(),
+                    ),
             )
         }
     }

@@ -220,6 +220,7 @@
     <string name="detail_time_left_min">%1$d min left</string>
     <string name="detail_time_left_hr">%1$d h left</string>
     <string name="detail_time_left_hr_min">%1$d h %2$d min left</string>
+    <string name="detail_time_left_bullet">· %1$s</string>
     <string name="detail_resume_a11y">Resume, %1$d percent watched, %2$s</string>
     <string name="detail_choose_source_a11y">Choose another source</string>
     <string name="detail_watchlist_add">+ Watchlist</string>
@@ -238,7 +239,6 @@
     <string name="detail_not_released">Not released yet</string>
     <string name="detail_mark_as_watched">Mark as watched</string>
     <string name="detail_mark_as_unwatched">Mark as unwatched</string>
-    <string name="detail_episode_actions_desc">More options for %1$s</string>
     <string name="detail_season_label">Season %1$d</string>
     <string name="detail_season_specials">Specials</string>
     <string name="detail_season_episodes">Episodes</string>

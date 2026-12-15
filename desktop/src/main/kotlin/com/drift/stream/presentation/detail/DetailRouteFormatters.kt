@@ -1,20 +1,12 @@
 package com.drift.stream.presentation.detail
 
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.tooling.preview.Preview
 import com.drift.stream.domain.model.AppError
 import com.drift.stream.domain.model.MetaDetail
 import com.drift.stream.domain.model.PlayIntent
-import com.drift.stream.domain.model.PosterShape
 import com.drift.stream.domain.model.SeasonGroup
-import com.drift.stream.domain.model.Video
-import com.drift.stream.domain.repository.MetaSource
-import com.drift.stream.domain.settings.AppSettings
-import com.drift.stream.domain.settings.ThemeMode
-import com.drift.stream.presentation.theme.DriftTheme
+import com.drift.stream.domain.usecase.WatchAction
+import com.drift.stream.domain.usecase.timeLeftParts
 import com.drift.stream.resources.Res
 import com.drift.stream.resources.detail_error_http
 import com.drift.stream.resources.detail_error_invalid_url
@@ -27,12 +19,40 @@ import com.drift.stream.resources.detail_play
 import com.drift.stream.resources.detail_play_episode
 import com.drift.stream.resources.detail_play_next
 import com.drift.stream.resources.detail_resume
+import com.drift.stream.resources.detail_resume_a11y
 import com.drift.stream.resources.detail_resume_episode
+import com.drift.stream.resources.detail_season_episodes
+import com.drift.stream.resources.detail_season_label
+import com.drift.stream.resources.detail_season_specials
+import com.drift.stream.resources.detail_time_left_bullet
+import com.drift.stream.resources.detail_time_left_hr
+import com.drift.stream.resources.detail_time_left_hr_min
+import com.drift.stream.resources.detail_time_left_min
+import com.drift.stream.resources.watch_options_add_watchlist
+import com.drift.stream.resources.watch_options_mark_all_unwatched
+import com.drift.stream.resources.watch_options_mark_all_watched
+import com.drift.stream.resources.watch_options_mark_season_unwatched
+import com.drift.stream.resources.watch_options_mark_season_watched
+import com.drift.stream.resources.watch_options_mark_unwatched
+import com.drift.stream.resources.watch_options_mark_watched
+import com.drift.stream.resources.watch_options_remove_continue
+import com.drift.stream.resources.watch_options_remove_watchlist
 import org.jetbrains.compose.resources.stringResource
+import java.time.Instant
+import java.time.LocalDate
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 private const val YEAR_CHAR_COUNT = 4
-private const val PREVIEW_POSITION_MS = 10_000L
-private const val PREVIEW_DURATION_MS = 60_000L
+private const val FULL_PERCENT = 100
+
+internal data class ResumeButtonVisuals(
+    val timeLeft: String,
+    val progressFraction: Float,
+    val accessibilityDescription: String,
+)
 
 @Composable
 internal fun formatPrimaryLabel(primaryPlay: PrimaryPlayState): String =
@@ -67,6 +87,36 @@ internal fun formatPrimaryLabel(primaryPlay: PrimaryPlayState): String =
     }
 
 @Composable
+internal fun formatResumeVisuals(intent: PlayIntent.Resume): ResumeButtonVisuals? {
+    if (intent.durationMs <= 0L) return null
+    val parts = timeLeftParts(intent.positionMs, intent.durationMs)
+    val timeLeft =
+        when {
+            parts.hours > 0 && parts.minutes > 0 -> {
+                stringResource(Res.string.detail_time_left_hr_min, parts.hours, parts.minutes)
+            }
+
+            parts.hours > 0 -> {
+                stringResource(Res.string.detail_time_left_hr, parts.hours)
+            }
+
+            else -> {
+                stringResource(Res.string.detail_time_left_min, parts.minutes)
+            }
+        }
+    val percent =
+        ((intent.positionMs.toDouble() / intent.durationMs.toDouble()) * FULL_PERCENT)
+            .toInt()
+            .coerceIn(0, FULL_PERCENT)
+    val fraction = (intent.positionMs.toFloat() / intent.durationMs.toFloat()).coerceIn(0f, 1f)
+    return ResumeButtonVisuals(
+        timeLeft = stringResource(Res.string.detail_time_left_bullet, timeLeft),
+        progressFraction = fraction,
+        accessibilityDescription = stringResource(Res.string.detail_resume_a11y, percent, timeLeft),
+    )
+}
+
+@Composable
 internal fun formatDetailError(error: AppError): String =
     when (error) {
         is AppError.Network -> stringResource(Res.string.detail_error_network)
@@ -95,72 +145,85 @@ internal fun formatMetadataLine(meta: MetaDetail): String? {
     return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
 }
 
-private fun previewSampleContent(): DetailUiState.Content {
-    val sampleVideo = Video("tt0944947:1:1", "Winter Is Coming", "2011-04-17", 1, 1, null, null)
-    return DetailUiState.Content(
-        meta =
-            MetaDetail(
-                id = "tt0944947",
-                type = "series",
-                name = "Game of Thrones",
-                poster = null,
-                posterShape = PosterShape.POSTER,
-                background = null,
-                logo = null,
-                description = "Nine noble families fight for control over the lands of Westeros.",
-                releaseInfo = "2011",
-                released = "2011-04-17",
-                runtime = "57 min",
-                imdbRating = "9.2",
-                genres = listOf("Action", "Adventure", "Drama"),
-                cast = emptyList(),
-                directors = emptyList(),
-                country = null,
-                language = null,
-                website = null,
-                links = emptyList(),
-                trailers = emptyList(),
-                videos = listOf(sampleVideo),
-                defaultVideoId = null,
-            ),
-        source = MetaSource.FRESH,
-        seasons = listOf(SeasonGroup(1, listOf(sampleVideo))),
-        primaryPlay =
-            PrimaryPlayState.Ready(
-                PlayIntent.Resume("tt0944947:1:1", 1, 1, PREVIEW_POSITION_MS, PREVIEW_DURATION_MS),
-                "tt0944947:1:1",
-            ),
-    )
-}
-
-@Preview
 @Composable
-internal fun DetailPageLightPreview() {
-    DriftTheme(settings = AppSettings(themeMode = ThemeMode.LIGHT)) {
-        Surface {
-            DetailPage(
-                titleFallback = "Game of Thrones",
-                uiState = previewSampleContent(),
-                onEvent = {},
-                onBack = {},
-                snackbarHostState = remember { SnackbarHostState() },
+internal fun formatSeasonTitle(season: Int?): String =
+    when (season) {
+        null -> stringResource(Res.string.detail_season_episodes)
+        0 -> stringResource(Res.string.detail_season_specials)
+        else -> stringResource(Res.string.detail_season_label, season)
+    }
+
+@Composable
+internal fun formatWatchActionLabel(action: WatchAction): String =
+    when (action) {
+        is WatchAction.ToggleWatchlist -> {
+            stringResource(
+                if (action.add) {
+                    Res.string.watch_options_add_watchlist
+                } else {
+                    Res.string.watch_options_remove_watchlist
+                },
             )
         }
+
+        is WatchAction.SetMovieWatched -> {
+            stringResource(
+                if (action.watched) {
+                    Res.string.watch_options_mark_watched
+                } else {
+                    Res.string.watch_options_mark_unwatched
+                },
+            )
+        }
+
+        is WatchAction.SetSeasonWatched -> {
+            val seasonTitle = formatSeasonTitle(action.season)
+            stringResource(
+                if (action.watched) {
+                    Res.string.watch_options_mark_season_watched
+                } else {
+                    Res.string.watch_options_mark_season_unwatched
+                },
+                seasonTitle,
+            )
+        }
+
+        is WatchAction.SetAllWatched -> {
+            stringResource(
+                if (action.watched) {
+                    Res.string.watch_options_mark_all_watched
+                } else {
+                    Res.string.watch_options_mark_all_unwatched
+                },
+            )
+        }
+
+        is WatchAction.RemoveFromContinue -> {
+            stringResource(Res.string.watch_options_remove_continue)
+        }
+    }
+
+internal fun formatReleaseDate(raw: String?): String? {
+    if (raw.isNullOrBlank()) return null
+    return try {
+        val instant =
+            try {
+                Instant.parse(raw)
+            } catch (_: Exception) {
+                try {
+                    OffsetDateTime.parse(raw).toInstant()
+                } catch (_: Exception) {
+                    LocalDate.parse(raw).atStartOfDay(ZoneId.of("UTC")).toInstant()
+                }
+            }
+        val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault())
+        formatter.format(instant)
+    } catch (_: Exception) {
+        null
     }
 }
 
-@Preview
-@Composable
-internal fun DetailPageDarkPreview() {
-    DriftTheme(settings = AppSettings(themeMode = ThemeMode.DARK)) {
-        Surface {
-            DetailPage(
-                titleFallback = "Game of Thrones",
-                uiState = previewSampleContent(),
-                onEvent = {},
-                onBack = {},
-                snackbarHostState = remember { SnackbarHostState() },
-            )
-        }
-    }
-}
+internal fun resolveActiveSeasonGroup(
+    seasons: List<SeasonGroup>,
+    selectedSeason: Int?,
+): SeasonGroup? = seasons.find { it.season == selectedSeason } ?: seasons.firstOrNull()

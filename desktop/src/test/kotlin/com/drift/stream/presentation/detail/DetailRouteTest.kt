@@ -1,4 +1,4 @@
-package com.drift.stream.presentation.feature.detail
+package com.drift.stream.presentation.detail
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue

@@ -76,7 +76,6 @@ data class Dimensions(
     val detailPosterOverlap: Dp = 88.dp,
     val detailPosterShadowElevation: Dp = 6.dp,
     val detailHeaderGap: Dp = 24.dp,
-    val detailSplitButtonGap: Dp = 2.dp,
     val detailRefreshBarHeight: Dp = 3.dp,
     val detailProgressBarHeight: Dp = 4.dp,
     val detailEpisodeThumbWidth: Dp = 144.dp,

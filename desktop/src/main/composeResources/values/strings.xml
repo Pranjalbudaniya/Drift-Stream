@@ -189,4 +189,31 @@
         <item quantity="one">1 add-on did not answer.</item>
         <item quantity="other">%1$d add-ons did not answer.</item>
     </plurals>
+
+    <string name="detail_play">Play</string>
+    <string name="detail_play_episode">Play S%1$d E%2$d</string>
+    <string name="detail_resume">Resume</string>
+    <string name="detail_resume_episode">Resume S%1$d E%2$d</string>
+    <string name="detail_play_next">Play next episode</string>
+    <string name="detail_loading_desc">Loading title details</string>
+    <string name="detail_seasons_episodes_summary">%1$s · %2$s</string>
+    <plurals name="detail_season_count">
+        <item quantity="one">1 season</item>
+        <item quantity="other">%1$d seasons</item>
+    </plurals>
+    <plurals name="detail_episode_count">
+        <item quantity="one">1 episode</item>
+        <item quantity="other">%1$d episodes</item>
+    </plurals>
+    <string name="detail_streams_dialog_message">The streams list arrives with PC05c</string>
+    <string name="detail_streams_dialog_video_id">Target video: %1$s</string>
+    <string name="action_ok">OK</string>
+    <string name="detail_trailer_open_failed">Could not open the trailer URL.</string>
+    <string name="detail_error_network">No connection. Check your internet and try again.</string>
+    <string name="detail_error_timeout">The addon took too long to answer.</string>
+    <string name="detail_error_not_found">None of your addons has details for this title.</string>
+    <string name="detail_error_parse">Couldn't read details from your addon.</string>
+    <string name="detail_error_invalid_url">That doesn't look like an addon address.</string>
+    <string name="detail_error_http">The server answered with error %1$d.</string>
+    <string name="detail_error_unknown">An unexpected error occurred.</string>
 </resources>

@@ -21,6 +21,7 @@ import com.drift.stream.data.repository.AddonRepositoryImpl
 import com.drift.stream.data.repository.HistoryRepositoryImpl
 import com.drift.stream.data.repository.LibraryRepositoryImpl
 import com.drift.stream.data.repository.MetaCacheRepositoryImpl
+import com.drift.stream.data.repository.MetaRepositoryImpl
 import com.drift.stream.data.repository.ProgressRepositoryImpl
 import com.drift.stream.data.repository.SearchHistoryRepositoryImpl
 import com.drift.stream.data.repository.WatchlistRepositoryImpl
@@ -34,6 +35,7 @@ import com.drift.stream.domain.repository.DownloadRepository
 import com.drift.stream.domain.repository.HistoryRepository
 import com.drift.stream.domain.repository.LibraryRepository
 import com.drift.stream.domain.repository.MetaCacheRepository
+import com.drift.stream.domain.repository.MetaRepository
 import com.drift.stream.domain.repository.ProfileRepository
 import com.drift.stream.domain.repository.ProgressRepository
 import com.drift.stream.domain.repository.SearchHistoryRepository
@@ -131,6 +133,14 @@ val dataModule =
         }
         single<MetaCacheRepository> {
             MetaCacheRepositoryImpl(get(), get<CoroutineDispatcher>(IoDispatcher))
+        }
+        single<MetaRepository> {
+            MetaRepositoryImpl(
+                remoteDataSource = get(),
+                addonRepository = get(),
+                metaCacheDao = get(),
+                dispatcher = get<CoroutineDispatcher>(IoDispatcher),
+            )
         }
         single<CoroutineScope>(AppStateScope) {
             CoroutineScope(SupervisorJob() + get<CoroutineDispatcher>(IoDispatcher))

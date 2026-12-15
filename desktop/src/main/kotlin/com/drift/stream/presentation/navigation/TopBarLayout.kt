@@ -18,11 +18,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import com.drift.stream.presentation.theme.DriftTheme
@@ -130,6 +125,7 @@ fun TopBarLayout(
                                 onFocusChange = onSearchFocusChange,
                                 pendingFocus = state.pendingSearchFocus,
                                 onFocusHandled = onSearchFocusHandled,
+                                layoutState = state,
                                 modifier = Modifier.width(searchWidth),
                             )
                         }
@@ -143,18 +139,11 @@ fun TopBarLayout(
                             onFocusChange = onSearchFocusChange,
                             pendingFocus = state.pendingSearchFocus,
                             onFocusHandled = onSearchFocusHandled,
+                            layoutState = state,
                             modifier =
                                 Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = spacing.md, vertical = spacing.sm)
-                                    .onPreviewKeyEvent { event ->
-                                        if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
-                                            onCloseCompactSearch()
-                                            true
-                                        } else {
-                                            false
-                                        }
-                                    },
+                                    .padding(horizontal = spacing.md, vertical = spacing.sm),
                         )
                     }
                 }

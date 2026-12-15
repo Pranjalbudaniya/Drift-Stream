@@ -53,6 +53,7 @@ import com.drift.stream.domain.model.PosterShape
 import com.drift.stream.domain.settings.AppSettings
 import com.drift.stream.domain.settings.ThemeMode
 import com.drift.stream.presentation.navigation.driftFocusRing
+import com.drift.stream.presentation.poster.FocusableRowMeta
 import com.drift.stream.presentation.poster.HoverCardController
 import com.drift.stream.presentation.poster.HoverCardEffects
 import com.drift.stream.presentation.poster.WatchlistRemoveConfirmDialog

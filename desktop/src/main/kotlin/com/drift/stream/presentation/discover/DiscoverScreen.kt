@@ -42,6 +42,7 @@ import com.drift.stream.domain.settings.AppSettings
 import com.drift.stream.domain.settings.ThemeMode
 import com.drift.stream.presentation.addons.formatAddonError
 import com.drift.stream.presentation.addons.toUserMessage
+import com.drift.stream.presentation.common.MessageView
 import com.drift.stream.presentation.navigation.driftFocusRing
 import com.drift.stream.presentation.poster.HoverCardController
 import com.drift.stream.presentation.poster.HoverCardEffects
@@ -212,7 +213,7 @@ private fun DiscoverScreenBody(
 ) {
     when (uiState.phase) {
         is DiscoverPhase.NoAddons -> {
-            DiscoverMessageView(
+            MessageView(
                 title = stringResource(Res.string.discover_no_addons),
                 buttonText = stringResource(Res.string.discover_open_addons),
                 onButtonClick = onOpenAddons,
@@ -221,7 +222,7 @@ private fun DiscoverScreenBody(
         }
 
         is DiscoverPhase.NoCatalogs -> {
-            DiscoverMessageView(
+            MessageView(
                 title = stringResource(Res.string.discover_no_catalogs),
                 buttonText = stringResource(Res.string.discover_open_addons),
                 onButtonClick = onOpenAddons,
@@ -272,14 +273,14 @@ private fun DiscoverPhaseContent(
             }
 
             is DiscoverPhase.Empty -> {
-                DiscoverMessageView(
+                MessageView(
                     title = stringResource(Res.string.discover_empty_title),
                     message = stringResource(Res.string.discover_empty_body),
                 )
             }
 
             is DiscoverPhase.Error -> {
-                DiscoverMessageView(
+                MessageView(
                     title = formatAddonError(phase.error.toUserMessage()),
                     buttonText = stringResource(Res.string.retry),
                     onButtonClick = { onEvent(DiscoverEvent.Retry) },

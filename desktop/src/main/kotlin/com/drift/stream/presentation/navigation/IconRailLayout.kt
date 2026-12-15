@@ -78,11 +78,9 @@ fun IconRailLayout(
         Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
             TopSearchHeader(
                 leadingTitle = stringResource(Res.string.app_name),
-                query = state.searchQuery,
+                layoutState = state,
                 onQueryChange = onSearchQueryChange,
-                focusRequester = state.searchFocusRequester,
                 onFocusChange = onSearchFocusChange,
-                pendingFocus = state.pendingSearchFocus,
                 onFocusHandled = onSearchFocusHandled,
             )
             HorizontalDivider(thickness = dimensions.dividerThickness)

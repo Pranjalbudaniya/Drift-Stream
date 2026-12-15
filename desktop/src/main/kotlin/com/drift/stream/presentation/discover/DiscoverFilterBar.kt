@@ -33,9 +33,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.drift.stream.domain.model.DiscoverCatalog
 import com.drift.stream.domain.model.FilterControl
 import com.drift.stream.domain.model.GenreKind
-import com.drift.stream.domain.model.TypeDisplay
 import com.drift.stream.domain.model.filterControlOf
-import com.drift.stream.domain.usecase.typeDisplay
+import com.drift.stream.presentation.common.discoverTypeLabel
 import com.drift.stream.presentation.navigation.driftFocusRing
 import com.drift.stream.presentation.theme.DriftTheme
 import com.drift.stream.presentation.theme.tokens.icons.HomeIcons
@@ -45,8 +44,6 @@ import com.drift.stream.resources.discover_filter_genre_label
 import com.drift.stream.resources.discover_filter_type_label
 import com.drift.stream.resources.discover_filter_year_label
 import com.drift.stream.resources.discover_genre_all
-import com.drift.stream.resources.discover_type_movie
-import com.drift.stream.resources.discover_type_series
 import com.drift.stream.resources.discover_year_all
 import org.jetbrains.compose.resources.stringResource
 
@@ -345,11 +342,3 @@ private fun <T> DiscoverDropdownSelector(
         }
     }
 }
-
-@Composable
-internal fun discoverTypeLabel(type: String): String =
-    when (val display = typeDisplay(type)) {
-        is TypeDisplay.Movie -> stringResource(Res.string.discover_type_movie)
-        is TypeDisplay.Series -> stringResource(Res.string.discover_type_series)
-        is TypeDisplay.Custom -> display.label
-    }

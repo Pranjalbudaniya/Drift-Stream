@@ -26,6 +26,7 @@ import com.drift.stream.domain.repository.DownloadRepository
 import com.drift.stream.domain.repository.HistoryRepository
 import com.drift.stream.domain.repository.LibraryRepository
 import com.drift.stream.domain.repository.MetaCacheRepository
+import com.drift.stream.domain.repository.MetaRepository
 import com.drift.stream.domain.repository.ProfileRepository
 import com.drift.stream.domain.repository.ProgressRepository
 import com.drift.stream.domain.repository.SearchHistoryRepository
@@ -114,6 +115,7 @@ class DataModuleTest {
         assertNotNull(koin.get<SearchHistoryRepository>())
         assertNotNull(koin.get<DownloadRepository>())
         assertNotNull(koin.get<MetaCacheRepository>())
+        assertNotNull(koin.get<MetaRepository>())
         assertNotNull(koin.get<AppStateRepository>())
         assertNotNull(koin.get<ContentPrefsRepository>())
         assertNotNull(koin.get<EnsureDefaultAddons>())

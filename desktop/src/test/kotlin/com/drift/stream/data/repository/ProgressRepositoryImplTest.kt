@@ -9,7 +9,8 @@ import com.drift.stream.data.local.db.entity.WatchProgressEntity
 import com.drift.stream.domain.model.ContinueKind
 import com.drift.stream.domain.model.EpisodeRef
 import com.drift.stream.domain.model.ListStatus
-import com.drift.stream.domain.model.ProgressTarget
+import com.drift.stream.domain.model.MetaPreview
+import com.drift.stream.domain.model.PosterShape
 import com.drift.stream.domain.repository.ActiveProfileProvider
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,35 +44,26 @@ class ProgressRepositoryImplTest {
     ): ProgressRepositoryImpl =
         ProgressRepositoryImpl(
             dao = db.progressDao(),
+            libraryDao = db.libraryDao(),
             transactionRunner = RoomTransactionRunner(db),
             activeProfile = activeProfile,
             ioDispatcher = dispatcher,
             clock = { currentTime },
         )
 
-    private fun createLibraryRepo(
-        db: DriftDatabase,
-        dispatcher: CoroutineDispatcher,
-    ): LibraryRepositoryImpl =
-        LibraryRepositoryImpl(
-            dao = db.libraryDao(),
-            transactionRunner = RoomTransactionRunner(db),
-            activeProfile = activeProfile,
-            ioDispatcher = dispatcher,
-            clock = { currentTime },
-        )
-
-    private fun testTarget(id: String = "s1"): ProgressTarget =
-        ProgressTarget(
-            metaId = id,
-            videoId = "$id:1:1",
+    private fun testPreview(id: String = "s1"): MetaPreview =
+        MetaPreview(
+            id = id,
             type = "series",
-            isMovie = false,
-            season = 1,
-            episode = 1,
             name = "Test Series",
             poster = "https://poster.jpg",
+            posterShape = PosterShape.POSTER,
             background = "https://bg.jpg",
+            logo = null,
+            description = "Desc",
+            releaseInfo = "2024",
+            imdbRating = "8.5",
+            genres = listOf("Drama"),
         )
 
     @Test
@@ -288,13 +280,12 @@ class ProgressRepositoryImplTest {
         }
 
     @Test
-    fun setWatchedManyTrue_writesWatchedRowsAndEnsureSnapshotKeepsInWatchlistFalse() =
+    fun setWatchedManyTrue_createsSnapshotWithoutChangingInWatchlist_andWritesWatchedRows() =
         runTest {
             val dispatcher = StandardTestDispatcher(testScheduler)
             val db = openInMemoryDb(dispatcher)
             try {
                 val progress = createProgressRepo(db, dispatcher)
-                val library = createLibraryRepo(db, dispatcher)
                 currentTime = 6000L
                 val episodes =
                     listOf(
@@ -302,8 +293,7 @@ class ProgressRepositoryImplTest {
                         EpisodeRef(videoId = "s1:1:2", type = "series", season = 1, episode = 2),
                     )
 
-                library.ensureSnapshot(testTarget("s1"))
-                progress.setWatchedMany(metaId = "s1", episodes = episodes, watched = true, nowMs = currentTime)
+                progress.setWatchedMany(meta = testPreview("s1"), episodes = episodes, watched = true)
 
                 val snapshot = db.libraryDao().get(1L, "s1")
                 assertNotNull(snapshot)
@@ -341,7 +331,7 @@ class ProgressRepositoryImplTest {
                         EpisodeRef(videoId = "s1:1:2", type = "series", season = 1, episode = 2),
                     )
 
-                repo.setWatchedMany(metaId = "s1", episodes = toDelete, watched = false, nowMs = 2000L)
+                repo.setWatchedMany(meta = testPreview("s1"), episodes = toDelete, watched = false)
 
                 val remaining = db.progressDao().getAllForProfile(1L).associateBy { it.key }
                 assertEquals(1, remaining.size)
@@ -354,21 +344,18 @@ class ProgressRepositoryImplTest {
         }
 
     @Test
-    fun setWatchedTrue_writesWatchedRowAndEnsureSnapshotKeepsInWatchlistFalse() =
+    fun setWatchedTrue_createsSnapshotWithoutChangingInWatchlist_andWritesWatchedRow() =
         runTest {
             val dispatcher = StandardTestDispatcher(testScheduler)
             val db = openInMemoryDb(dispatcher)
             try {
                 val progress = createProgressRepo(db, dispatcher)
-                val library = createLibraryRepo(db, dispatcher)
                 currentTime = 5000L
 
-                library.ensureSnapshot(testTarget("s1"))
                 progress.setWatched(
-                    metaId = "s1",
+                    meta = testPreview("s1"),
                     episode = EpisodeRef(videoId = "s1:1:1", type = "series", season = 1, episode = 1),
                     watched = true,
-                    nowMs = currentTime,
                 )
 
                 val snapshot = db.libraryDao().get(1L, "s1")
@@ -395,15 +382,12 @@ class ProgressRepositoryImplTest {
             val db = openInMemoryDb(dispatcher)
             try {
                 val progress = createProgressRepo(db, dispatcher)
-                val library = createLibraryRepo(db, dispatcher)
                 db.libraryDao().upsert(libraryItem("s1", "Existing Series", null, inWatchlist = true))
 
-                library.ensureSnapshot(testTarget("s1"))
                 progress.setWatched(
-                    metaId = "s1",
+                    meta = testPreview("s1"),
                     episode = EpisodeRef(videoId = "s1:1:2", type = "series", season = 1, episode = 2),
                     watched = true,
-                    nowMs = 5000L,
                 )
 
                 val snapshot = db.libraryDao().get(1L, "s1")
@@ -428,10 +412,9 @@ class ProgressRepositoryImplTest {
                 )
 
                 repo.setWatched(
-                    metaId = "s1",
+                    meta = testPreview("s1"),
                     episode = EpisodeRef(videoId = "s1:1:1", type = "series", season = 1, episode = 1),
                     watched = false,
-                    nowMs = 2000L,
                 )
 
                 assertNull(db.progressDao().get(1L, "s1|s1:1:1"))

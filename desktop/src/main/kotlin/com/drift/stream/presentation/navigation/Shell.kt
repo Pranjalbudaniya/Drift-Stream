@@ -60,6 +60,14 @@ fun Shell(
             onRegisterTabForward: ((() -> Boolean) -> Unit),
         ) -> Unit
     )? = null,
+    detailContent: @Composable (type: String, id: String, name: String, onBack: () -> Unit) -> Unit = {
+        _,
+        _,
+        name,
+        onBack,
+        ->
+        DetailPlaceholderScreen(name = name, onBack = onBack)
+    },
 ) {
     val stack by navigator.stack.collectAsState()
     val currentRoute = stack.last()
@@ -169,6 +177,7 @@ fun Shell(
                     },
                     onRegisterTabForward = { searchState.tabToSearchFirstRow = it },
                     onBack = { navigator.pop() },
+                    detailContent = detailContent,
                 )
             }
         }
@@ -245,6 +254,7 @@ private fun ShellBodySlot(
     onOpenAddonsFromSearch: () -> Unit,
     onRegisterTabForward: ((() -> Boolean) -> Unit),
     onBack: () -> Unit,
+    detailContent: @Composable (type: String, id: String, name: String, onBack: () -> Unit) -> Unit,
 ) {
     if (showingSearch && searchContent != null) {
         searchContent(onOpenDetail, onOpenAddonsFromSearch, onRegisterTabForward)
@@ -259,6 +269,7 @@ private fun ShellBodySlot(
             onChildTextInputFocusChange = onChildTextInputFocusChange,
             onOpenDetail = onOpenDetail,
             onBack = onBack,
+            detailContent = detailContent,
         )
     }
 }
@@ -274,6 +285,7 @@ private fun ShellRouteContent(
     onChildTextInputFocusChange: (Boolean) -> Unit,
     onOpenDetail: (type: String, id: String, name: String) -> Unit,
     onBack: () -> Unit,
+    detailContent: @Composable (type: String, id: String, name: String, onBack: () -> Unit) -> Unit,
 ) {
     when (route) {
         is Route.TopLevel -> {
@@ -290,10 +302,7 @@ private fun ShellRouteContent(
         }
 
         is Route.Detail -> {
-            DetailPlaceholderScreen(
-                name = route.name,
-                onBack = onBack,
-            )
+            detailContent(route.type, route.id, route.name, onBack)
         }
     }
 }

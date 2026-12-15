@@ -1,14 +1,19 @@
 package com.drift.stream.data.repository
 
 import com.drift.stream.data.local.db.TransactionRunner
+import com.drift.stream.data.local.db.dao.LibraryDao
 import com.drift.stream.data.local.db.dao.ProgressDao
+import com.drift.stream.data.local.db.entity.LibraryItemEntity
 import com.drift.stream.data.local.db.entity.WatchProgressEntity
 import com.drift.stream.data.profile.requireId
 import com.drift.stream.data.profile.scopedFlow
 import com.drift.stream.domain.model.ContinueWatchingItem
 import com.drift.stream.domain.model.EpisodeProgress
 import com.drift.stream.domain.model.EpisodeRef
+import com.drift.stream.domain.model.ListStatus
+import com.drift.stream.domain.model.MetaPreview
 import com.drift.stream.domain.model.WatchProgress
+import com.drift.stream.domain.model.toLibrarySnapshot
 import com.drift.stream.domain.repository.ActiveProfileProvider
 import com.drift.stream.domain.repository.ProgressRepository
 import com.drift.stream.domain.usecase.ContinueWatchingRules
@@ -25,6 +30,7 @@ private const val SQLITE_VARIABLE_CHUNK = 500
 
 class ProgressRepositoryImpl(
     private val dao: ProgressDao,
+    private val libraryDao: LibraryDao,
     private val transactionRunner: TransactionRunner,
     private val activeProfile: ActiveProfileProvider,
     private val ioDispatcher: CoroutineDispatcher,
@@ -60,62 +66,62 @@ class ProgressRepositoryImpl(
             }.flowOn(ioDispatcher)
 
     override suspend fun setWatched(
-        metaId: String,
+        meta: MetaPreview,
         episode: EpisodeRef,
         watched: Boolean,
-        nowMs: Long,
-    ): Unit =
-        withContext(ioDispatcher) {
-            val profileId = activeProfile.requireId()
-            val resolvedVideoId = progressVideoId(episode.type, metaId, episode.videoId)
-            val key = ProgressRules.progressKey(metaId, resolvedVideoId)
-            transactionRunner.run {
-                if (watched) {
-                    val existing = dao.get(profileId, key)
-                    val updated =
-                        existing?.copy(watched = true, updatedAt = nowMs)
-                            ?: newWatchedEntity(
-                                metaId = metaId,
-                                episode = episode,
-                                nowMs = nowMs,
-                                profileId = profileId,
-                            )
-                    dao.upsert(updated)
-                } else {
-                    dao.deleteByKey(profileId, key)
-                }
-            }
-        }
+    ): Unit = setWatchedMany(meta, listOf(episode), watched)
 
     override suspend fun setWatchedMany(
-        metaId: String,
+        meta: MetaPreview,
         episodes: List<EpisodeRef>,
         watched: Boolean,
-        nowMs: Long,
     ): Unit =
         withContext(ioDispatcher) {
             if (episodes.isEmpty()) return@withContext
             val profileId = activeProfile.requireId()
             transactionRunner.run {
                 if (watched) {
+                    ensureLibrarySnapshot(profileId = profileId, meta = meta)
+                    val now = clock()
                     val entities =
                         episodes.map { episode ->
                             newWatchedEntity(
-                                metaId = metaId,
+                                metaId = meta.id,
                                 episode = episode,
-                                nowMs = nowMs,
+                                nowMs = now,
                                 profileId = profileId,
                             )
                         }
                     dao.upsertAll(entities)
                 } else {
-                    val videoIds = episodes.map { progressVideoId(it.type, metaId, it.videoId) }
+                    val videoIds = episodes.map { progressVideoId(it.type, meta.id, it.videoId) }
                     for (chunk in videoIds.chunked(SQLITE_VARIABLE_CHUNK)) {
-                        dao.clearWatched(profileId, metaId, chunk)
+                        dao.clearWatched(profileId, meta.id, chunk)
                     }
                 }
             }
         }
+
+    private suspend fun ensureLibrarySnapshot(
+        profileId: Long,
+        meta: MetaPreview,
+    ) {
+        if (libraryDao.get(profileId, meta.id) != null) return
+        val snapshot = meta.toLibrarySnapshot()
+        libraryDao.upsert(
+            LibraryItemEntity(
+                metaId = snapshot.id,
+                type = snapshot.type,
+                name = snapshot.name,
+                poster = snapshot.poster,
+                background = snapshot.background,
+                inWatchlist = false,
+                addedAt = clock(),
+                listStatus = ListStatus.PLAN_TO_WATCH.name,
+                profileId = profileId,
+            ),
+        )
+    }
 
     override suspend fun clearInProgress(metaId: String): Unit =
         withContext(ioDispatcher) {

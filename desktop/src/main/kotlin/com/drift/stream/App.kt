@@ -17,6 +17,7 @@ import com.drift.stream.presentation.addons.AddonManagerViewModel
 import com.drift.stream.presentation.common.LocalPosterImageLoader
 import com.drift.stream.presentation.discover.DiscoverRoute
 import com.drift.stream.presentation.discover.DiscoverViewModel
+import com.drift.stream.presentation.feature.detail.DetailRoute
 import com.drift.stream.presentation.home.HomeRoute
 import com.drift.stream.presentation.home.HomeViewModel
 import com.drift.stream.presentation.navigation.Destination
@@ -112,6 +113,14 @@ fun App(
                                     onOpenDetail = onOpenDetail,
                                     onOpenAddons = onOpenAddons,
                                     onRegisterTabForward = onRegisterTabForward,
+                                )
+                            },
+                            detailContent = { type, id, name, onBack ->
+                                DetailRoute(
+                                    type = type,
+                                    id = id,
+                                    name = name,
+                                    onBack = onBack,
                                 )
                             },
                         )

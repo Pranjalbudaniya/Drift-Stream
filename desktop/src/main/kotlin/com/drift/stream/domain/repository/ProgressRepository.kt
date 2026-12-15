@@ -3,6 +3,7 @@ package com.drift.stream.domain.repository
 import com.drift.stream.domain.model.ContinueWatchingItem
 import com.drift.stream.domain.model.EpisodeProgress
 import com.drift.stream.domain.model.EpisodeRef
+import com.drift.stream.domain.model.MetaPreview
 import com.drift.stream.domain.model.WatchProgress
 import kotlinx.coroutines.flow.Flow
 
@@ -18,17 +19,15 @@ interface ProgressRepository {
     fun observeEpisodeProgress(metaId: String): Flow<Map<String, EpisodeProgress>>
 
     suspend fun setWatched(
-        metaId: String,
+        meta: MetaPreview,
         episode: EpisodeRef,
         watched: Boolean,
-        nowMs: Long,
     )
 
     suspend fun setWatchedMany(
-        metaId: String,
+        meta: MetaPreview,
         episodes: List<EpisodeRef>,
         watched: Boolean,
-        nowMs: Long,
     )
 
     suspend fun clearInProgress(metaId: String)

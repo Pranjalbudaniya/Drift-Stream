@@ -118,7 +118,7 @@ val dataModule =
             WatchlistRepositoryImpl(get(), get(), get<CoroutineDispatcher>(IoDispatcher))
         }
         single<ProgressRepository> {
-            ProgressRepositoryImpl(get(), get(), get(), get<CoroutineDispatcher>(IoDispatcher))
+            ProgressRepositoryImpl(get(), get(), get(), get(), get<CoroutineDispatcher>(IoDispatcher))
         }
         single<HistoryRepository> {
             HistoryRepositoryImpl(get(), get(), get<CoroutineDispatcher>(IoDispatcher))

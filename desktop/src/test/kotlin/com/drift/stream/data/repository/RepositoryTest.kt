@@ -18,7 +18,9 @@ import com.drift.stream.domain.model.EpisodeRef
 import com.drift.stream.domain.model.LibraryMetaSnapshot
 import com.drift.stream.domain.model.ListStatus
 import com.drift.stream.domain.model.MetaCacheEntry
+import com.drift.stream.domain.model.MetaPreview
 import com.drift.stream.domain.model.Outcome
+import com.drift.stream.domain.model.PosterShape
 import com.drift.stream.domain.model.WatchProgress
 import com.drift.stream.testutil.FakeContentPrefsRepository
 import kotlinx.coroutines.CoroutineDispatcher
@@ -177,10 +179,22 @@ class RepositoryTest {
         assertNotNull(env.metaCache.get("m2"))
 
         env.progress.setWatched(
-            metaId = "tt9",
+            meta =
+                MetaPreview(
+                    id = "tt9",
+                    type = "movie",
+                    name = "Movie 9",
+                    poster = null,
+                    posterShape = PosterShape.POSTER,
+                    background = null,
+                    logo = null,
+                    description = null,
+                    releaseInfo = null,
+                    imdbRating = null,
+                    genres = emptyList(),
+                ),
             episode = EpisodeRef(videoId = "tt9", type = "movie"),
             watched = true,
-            nowMs = 500L,
         )
         assertTrue("tt9" in env.progress.observeWatchedMovieIds().first())
         assertEquals(
@@ -220,7 +234,7 @@ private class TestEnv(
     val activeProfile = ActiveProfileHolder(db.profileDao(), dispatcher)
     val profiles = ProfileRepositoryImpl(db, tx, dispatcher, activeProfile, clock)
     val library = LibraryRepositoryImpl(db.libraryDao(), tx, activeProfile, dispatcher, clock)
-    val progress = ProgressRepositoryImpl(db.progressDao(), tx, activeProfile, dispatcher)
+    val progress = ProgressRepositoryImpl(db.progressDao(), db.libraryDao(), tx, activeProfile, dispatcher, clock)
     val history = HistoryRepositoryImpl(db.progressDao(), activeProfile, dispatcher)
     val searchHistory = SearchHistoryRepositoryImpl(db.searchHistoryDao(), activeProfile, dispatcher, clock)
     private val contentPrefs = FakeContentPrefsRepository()

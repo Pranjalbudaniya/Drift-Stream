@@ -204,17 +204,15 @@ internal class FakeSearchProgressRepository : ProgressRepository {
         MutableStateFlow(emptyMap())
 
     override suspend fun setWatched(
-        metaId: String,
+        meta: MetaPreview,
         episode: EpisodeRef,
         watched: Boolean,
-        nowMs: Long,
     ) = Unit
 
     override suspend fun setWatchedMany(
-        metaId: String,
+        meta: MetaPreview,
         episodes: List<EpisodeRef>,
         watched: Boolean,
-        nowMs: Long,
     ) = Unit
 
     override suspend fun clearInProgress(metaId: String) = Unit

@@ -18,6 +18,7 @@ import com.drift.stream.data.profile.ActiveProfileHolder
 import com.drift.stream.data.remote.addon.AddonApi
 import com.drift.stream.data.remote.addon.AddonRemoteDataSource
 import com.drift.stream.data.remote.addon.HomeRowLoader
+import com.drift.stream.domain.model.PlaybackCapabilities
 import com.drift.stream.domain.repository.ActiveProfileProvider
 import com.drift.stream.domain.repository.AddonRepository
 import com.drift.stream.domain.repository.AppStateRepository
@@ -27,13 +28,17 @@ import com.drift.stream.domain.repository.HistoryRepository
 import com.drift.stream.domain.repository.LibraryRepository
 import com.drift.stream.domain.repository.MetaCacheRepository
 import com.drift.stream.domain.repository.MetaRepository
+import com.drift.stream.domain.repository.PlayerPrefsRepository
 import com.drift.stream.domain.repository.ProfileRepository
 import com.drift.stream.domain.repository.ProgressRepository
 import com.drift.stream.domain.repository.SearchHistoryRepository
+import com.drift.stream.domain.repository.SourceMemoryRepository
+import com.drift.stream.domain.repository.StreamRepository
 import com.drift.stream.domain.repository.WatchlistRepository
 import com.drift.stream.domain.usecase.BuildHomeRows
 import com.drift.stream.domain.usecase.EnsureDefaultAddons
 import com.drift.stream.domain.usecase.RefreshAllAddons
+import com.drift.stream.domain.usecase.SameSourceFinder
 import com.drift.stream.platform.ClipboardWriter
 import com.drift.stream.platform.DATA_DIR_OVERRIDE_PROPERTY
 import com.drift.stream.platform.UrlOpener
@@ -118,6 +123,11 @@ class DataModuleTest {
         assertNotNull(koin.get<MetaRepository>())
         assertNotNull(koin.get<AppStateRepository>())
         assertNotNull(koin.get<ContentPrefsRepository>())
+        assertNotNull(koin.get<StreamRepository>())
+        assertNotNull(koin.get<SourceMemoryRepository>())
+        assertNotNull(koin.get<PlayerPrefsRepository>())
+        assertNotNull(koin.get<PlaybackCapabilities>())
+        assertNotNull(koin.get<SameSourceFinder>())
         assertNotNull(koin.get<EnsureDefaultAddons>())
         assertNotNull(koin.get<RefreshAllAddons>())
         assertNotNull(koin.get<BuildHomeRows>())

@@ -265,4 +265,5 @@
     <string name="watch_options_unwatch_dialog_body">Mark %1$d episodes as unwatched? This clears your progress for them.</string>
     <string name="watch_options_unwatch_confirm">Confirm</string>
     <string name="watch_options_unwatch_cancel">Cancel</string>
+    <string name="streams_filename_copied">File name copied</string>
 </resources>

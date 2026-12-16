@@ -15,9 +15,9 @@ import com.drift.stream.platform.UrlOpener
 import com.drift.stream.presentation.addons.AddonManagerRoute
 import com.drift.stream.presentation.addons.AddonManagerViewModel
 import com.drift.stream.presentation.common.LocalPosterImageLoader
+import com.drift.stream.presentation.detail.DetailRoute
 import com.drift.stream.presentation.discover.DiscoverRoute
 import com.drift.stream.presentation.discover.DiscoverViewModel
-import com.drift.stream.presentation.feature.detail.DetailRoute
 import com.drift.stream.presentation.home.HomeRoute
 import com.drift.stream.presentation.home.HomeViewModel
 import com.drift.stream.presentation.navigation.Destination
@@ -121,6 +121,7 @@ fun App(
                                     id = id,
                                     name = name,
                                     onBack = onBack,
+                                    onOpenAddons = { navigator.navigateTop(Destination.ADDONS) },
                                 )
                             },
                         )

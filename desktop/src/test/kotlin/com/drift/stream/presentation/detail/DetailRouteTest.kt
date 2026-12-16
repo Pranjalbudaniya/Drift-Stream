@@ -1,6 +1,7 @@
-package com.drift.stream.presentation.feature.detail
+package com.drift.stream.presentation.detail
 
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -9,9 +10,17 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasProgressBarRangeInfo
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
+import coil3.ColorImage
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.Uri
+import coil3.decode.DataSource
+import coil3.fetch.Fetcher
+import coil3.fetch.ImageFetchResult
 import com.drift.stream.domain.model.AppError
 import com.drift.stream.domain.model.MetaDetail
 import com.drift.stream.domain.model.PlayIntent
@@ -19,12 +28,37 @@ import com.drift.stream.domain.model.PosterShape
 import com.drift.stream.domain.model.SeasonGroup
 import com.drift.stream.domain.model.Video
 import com.drift.stream.domain.repository.MetaSource
+import com.drift.stream.presentation.common.LocalPosterImageLoader
 import com.drift.stream.presentation.theme.DriftTheme
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.awt.Color
 
 @OptIn(ExperimentalTestApi::class)
 class DetailRouteTest {
+    private val fakeImageLoader: ImageLoader =
+        ImageLoader
+            .Builder(PlatformContext.INSTANCE)
+            .components {
+                add(
+                    Fetcher.Factory<Uri> { _, _, _ ->
+                        Fetcher {
+                            ImageFetchResult(
+                                image = ColorImage(color = Color.BLUE.rgb, width = 100, height = 150),
+                                isSampled = false,
+                                dataSource = DataSource.MEMORY,
+                            )
+                        }
+                    },
+                )
+            }.build()
+
+    @After
+    fun tearDown() {
+        fakeImageLoader.shutdown()
+    }
+
     private fun sampleMeta(type: String = "series") =
         MetaDetail(
             id = "tt1",
@@ -60,19 +94,22 @@ class DetailRouteTest {
     fun DR1_loading_showsIndicator() =
         runComposeUiTest {
             setContent {
-                DriftTheme {
-                    DetailPage(
-                        titleFallback = "Arrival",
-                        uiState = DetailUiState.Loading,
-                        onEvent = {},
-                        onBack = {},
-                        snackbarHostState = remember { SnackbarHostState() },
-                    )
+                CompositionLocalProvider(LocalPosterImageLoader provides fakeImageLoader) {
+                    DriftTheme {
+                        DetailScreen(
+                            titleFallback = "Arrival",
+                            uiState = DetailUiState.Loading,
+                            onEvent = {},
+                            onBack = {},
+                            snackbarHostState = remember { SnackbarHostState() },
+                        )
+                    }
                 }
             }
 
-            onNodeWithText("Arrival").assertIsDisplayed()
-            onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertIsDisplayed()
+            onNodeWithContentDescription("Loading title details").assertIsDisplayed()
+            onNodeWithText("Back").assertIsDisplayed()
+            onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertDoesNotExist()
         }
 
     @Test
@@ -80,17 +117,20 @@ class DetailRouteTest {
         runComposeUiTest {
             val events = mutableListOf<DetailEvent>()
             setContent {
-                DriftTheme {
-                    DetailPage(
-                        titleFallback = "Arrival",
-                        uiState = DetailUiState.Error(AppError.Network),
-                        onEvent = { events.add(it) },
-                        onBack = {},
-                        snackbarHostState = remember { SnackbarHostState() },
-                    )
+                CompositionLocalProvider(LocalPosterImageLoader provides fakeImageLoader) {
+                    DriftTheme {
+                        DetailScreen(
+                            titleFallback = "Arrival",
+                            uiState = DetailUiState.Error(AppError.Network),
+                            onEvent = { events.add(it) },
+                            onBack = {},
+                            snackbarHostState = remember { SnackbarHostState() },
+                        )
+                    }
                 }
             }
 
+            onNodeWithText("Arrival").assertIsDisplayed()
             onNodeWithText("No connection. Check your internet and try again.").assertIsDisplayed()
             onNodeWithText("Retry").assertIsDisplayed().performClick()
             waitForIdle()
@@ -106,6 +146,7 @@ class DetailRouteTest {
                     meta = meta,
                     source = MetaSource.FRESH,
                     seasons = listOf(SeasonGroup(1, meta.videos)),
+                    selectedSeason = 1,
                     primaryPlay =
                         PrimaryPlayState.Ready(
                             intent = PlayIntent.Resume("tt1:1:4", 1, 4, 20_000L, 60_000L),
@@ -114,14 +155,16 @@ class DetailRouteTest {
                 )
 
             setContent {
-                DriftTheme {
-                    DetailPage(
-                        titleFallback = "Arrival",
-                        uiState = state,
-                        onEvent = {},
-                        onBack = {},
-                        snackbarHostState = remember { SnackbarHostState() },
-                    )
+                CompositionLocalProvider(LocalPosterImageLoader provides fakeImageLoader) {
+                    DriftTheme {
+                        DetailScreen(
+                            titleFallback = "Arrival",
+                            uiState = state,
+                            onEvent = {},
+                            onBack = {},
+                            snackbarHostState = remember { SnackbarHostState() },
+                        )
+                    }
                 }
             }
 
@@ -131,6 +174,8 @@ class DetailRouteTest {
             onNodeWithText("A linguist works with the military to communicate with alien lifeforms.")
                 .assertIsDisplayed()
             onNodeWithText("Resume S1 E4").assertIsDisplayed()
+            onNodeWithText("Season 1").assertIsDisplayed()
+            onNodeWithText("E4 · Episode 4").assertIsDisplayed()
         }
 
     @Test
@@ -151,35 +196,37 @@ class DetailRouteTest {
 
             setContent {
                 var state by remember { mutableStateOf(baseContent) }
-                DriftTheme {
-                    DetailPage(
-                        titleFallback = "Arrival",
-                        uiState = state,
-                        onEvent = { event ->
-                            events.add(event)
-                            when (event) {
-                                DetailEvent.PlayMain -> {
-                                    state =
-                                        state.copy(
-                                            showStreamsSheet = true,
-                                            streamsSheetVideoId = state.activeVideoId,
-                                        )
-                                }
+                CompositionLocalProvider(LocalPosterImageLoader provides fakeImageLoader) {
+                    DriftTheme {
+                        DetailScreen(
+                            titleFallback = "Arrival",
+                            uiState = state,
+                            onEvent = { event ->
+                                events.add(event)
+                                when (event) {
+                                    DetailEvent.PlayMain -> {
+                                        state =
+                                            state.copy(
+                                                showStreamsSheet = true,
+                                                streamsSheetVideoId = state.activeVideoId,
+                                            )
+                                    }
 
-                                DetailEvent.DismissStreamsSheet -> {
-                                    state =
-                                        state.copy(
-                                            showStreamsSheet = false,
-                                            streamsSheetVideoId = null,
-                                        )
-                                }
+                                    DetailEvent.DismissStreamsSheet -> {
+                                        state =
+                                            state.copy(
+                                                showStreamsSheet = false,
+                                                streamsSheetVideoId = null,
+                                            )
+                                    }
 
-                                else -> {}
-                            }
-                        },
-                        onBack = {},
-                        snackbarHostState = remember { SnackbarHostState() },
-                    )
+                                    else -> {}
+                                }
+                            },
+                            onBack = {},
+                            snackbarHostState = remember { SnackbarHostState() },
+                        )
+                    }
                 }
             }
 

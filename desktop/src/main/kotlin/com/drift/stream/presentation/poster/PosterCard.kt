@@ -57,6 +57,7 @@ import com.drift.stream.domain.model.MetaPreview
 import com.drift.stream.domain.model.PosterMark
 import com.drift.stream.domain.model.PosterShape
 import com.drift.stream.presentation.common.PosterImage
+import com.drift.stream.presentation.common.isContextMenuShortcut
 import com.drift.stream.presentation.navigation.driftFocusRing
 import com.drift.stream.presentation.theme.DriftTheme
 import com.drift.stream.presentation.theme.LocalInputModality

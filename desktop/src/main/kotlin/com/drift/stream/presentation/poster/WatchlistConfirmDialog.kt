@@ -33,16 +33,12 @@ import androidx.compose.ui.window.DialogProperties
 import com.drift.stream.domain.model.ListStatus
 import com.drift.stream.domain.settings.AppSettings
 import com.drift.stream.domain.settings.ThemeMode
+import com.drift.stream.presentation.common.toDisplayLabel
 import com.drift.stream.presentation.navigation.driftFocusRing
 import com.drift.stream.presentation.theme.DriftTheme
 import com.drift.stream.presentation.theme.LocalInputModality
 import com.drift.stream.presentation.theme.trackInputModality
 import com.drift.stream.resources.Res
-import com.drift.stream.resources.list_status_completed
-import com.drift.stream.resources.list_status_dropped
-import com.drift.stream.resources.list_status_on_hold
-import com.drift.stream.resources.list_status_plan_to_watch
-import com.drift.stream.resources.list_status_watching
 import com.drift.stream.resources.watchlist_remove_cancel_button
 import com.drift.stream.resources.watchlist_remove_confirm_body
 import com.drift.stream.resources.watchlist_remove_confirm_button
@@ -135,16 +131,6 @@ internal fun WatchlistRemoveConfirmDialog(
         }
     }
 }
-
-@Composable
-internal fun ListStatus.toDisplayLabel(): String =
-    when (this) {
-        ListStatus.PLAN_TO_WATCH -> stringResource(Res.string.list_status_plan_to_watch)
-        ListStatus.WATCHING -> stringResource(Res.string.list_status_watching)
-        ListStatus.COMPLETED -> stringResource(Res.string.list_status_completed)
-        ListStatus.ON_HOLD -> stringResource(Res.string.list_status_on_hold)
-        ListStatus.DROPPED -> stringResource(Res.string.list_status_dropped)
-    }
 
 @Preview
 @Composable

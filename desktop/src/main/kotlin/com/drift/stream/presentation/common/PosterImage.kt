@@ -29,6 +29,14 @@ import coil3.request.crossfade
 val LocalPosterImageLoader = staticCompositionLocalOf<ImageLoader?> { null }
 
 @Composable
+internal fun resolvePosterImageLoader(imageLoader: ImageLoader? = null): ImageLoader {
+    val platformContext = LocalPlatformContext.current
+    return imageLoader
+        ?: LocalPosterImageLoader.current
+        ?: SingletonImageLoader.get(platformContext)
+}
+
+@Composable
 fun PosterImage(
     url: String?,
     name: String,
@@ -37,10 +45,7 @@ fun PosterImage(
     imageLoader: ImageLoader? = null,
 ) {
     val platformContext = LocalPlatformContext.current
-    val resolvedLoader =
-        imageLoader
-            ?: LocalPosterImageLoader.current
-            ?: SingletonImageLoader.get(platformContext)
+    val resolvedLoader = resolvePosterImageLoader(imageLoader)
     val trimmedUrl = url?.trim()?.takeIf { it.isNotEmpty() }
 
     if (trimmedUrl == null) {

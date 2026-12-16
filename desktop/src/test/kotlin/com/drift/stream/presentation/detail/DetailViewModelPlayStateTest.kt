@@ -1,4 +1,4 @@
-package com.drift.stream.presentation.feature.detail
+package com.drift.stream.presentation.detail
 
 import com.drift.stream.domain.model.EpisodeProgress
 import com.drift.stream.domain.model.Outcome

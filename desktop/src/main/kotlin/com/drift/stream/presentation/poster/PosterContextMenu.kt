@@ -20,19 +20,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEvent
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isAltPressed
-import androidx.compose.ui.input.key.isCtrlPressed
-import androidx.compose.ui.input.key.isMetaPressed
-import androidx.compose.ui.input.key.isShiftPressed
-import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.tooling.preview.Preview
 import com.drift.stream.domain.settings.AppSettings
 import com.drift.stream.domain.settings.ThemeMode
+import com.drift.stream.presentation.common.handleDropdownMenuKeyEvent
 import com.drift.stream.presentation.navigation.driftFocusRing
 import com.drift.stream.presentation.theme.DriftTheme
 import com.drift.stream.presentation.theme.LocalInputModality
@@ -52,12 +44,6 @@ private data class MenuEntry(
     val isDestructive: Boolean = false,
     val onClick: () -> Unit,
 )
-
-internal fun KeyEvent.isContextMenuShortcut(): Boolean {
-    val noModifiers = !isCtrlPressed && !isAltPressed && !isMetaPressed
-    val matchesTrigger = (key == Key.Menu && !isShiftPressed) || (key == Key.F10 && isShiftPressed)
-    return type == KeyEventType.KeyDown && noModifiers && matchesTrigger
-}
 
 @Composable
 fun PosterContextMenu(
@@ -79,7 +65,7 @@ fun PosterContextMenu(
             modifier
                 .trackInputModality(inputModality)
                 .onPreviewKeyEvent { event ->
-                    handleMenuKeyEvent(
+                    handleDropdownMenuKeyEvent(
                         event = event,
                         itemCount = entries.size,
                         focusedIndex = focusedIndex,
@@ -142,46 +128,6 @@ private fun buildPosterMenuEntries(actions: PosterMenuActions): List<MenuEntry> 
                     onClick = onRemoveContinue,
                 ),
             )
-        }
-    }
-}
-
-private fun handleMenuKeyEvent(
-    event: KeyEvent,
-    itemCount: Int,
-    focusedIndex: Int,
-    onFocusIndex: (Int) -> Unit,
-    onDismiss: () -> Unit,
-): Boolean {
-    if (event.type != KeyEventType.KeyDown || itemCount <= 0) return false
-    return when (event.key) {
-        Key.Escape -> {
-            onDismiss()
-            true
-        }
-
-        Key.DirectionDown -> {
-            onFocusIndex((focusedIndex + 1) % itemCount)
-            true
-        }
-
-        Key.DirectionUp -> {
-            onFocusIndex((focusedIndex - 1 + itemCount) % itemCount)
-            true
-        }
-
-        Key.MoveHome -> {
-            onFocusIndex(0)
-            true
-        }
-
-        Key.MoveEnd -> {
-            onFocusIndex(itemCount - 1)
-            true
-        }
-
-        else -> {
-            false
         }
     }
 }

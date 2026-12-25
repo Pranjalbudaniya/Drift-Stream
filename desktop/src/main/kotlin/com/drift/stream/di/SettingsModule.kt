@@ -17,6 +17,7 @@ import com.drift.stream.presentation.home.HomeViewModel
 import com.drift.stream.presentation.search.SearchRepositories
 import com.drift.stream.presentation.search.SearchViewModel
 import com.drift.stream.presentation.settings.SettingsViewModel
+import com.drift.stream.presentation.streams.StreamsViewModel
 import com.drift.stream.presentation.theme.ThemeViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -100,6 +101,16 @@ val settingsModule =
                         libraryRepository = get(),
                         progressRepository = get(),
                     ),
+            )
+        }
+        viewModel {
+            StreamsViewModel(
+                streamRepository = get(),
+                addonRepository = get(),
+                playerPrefsRepository = get(),
+                playbackCapabilities = get(),
+                sourceMemoryRepository = get(),
+                defaultDispatcher = get<CoroutineDispatcher>(DefaultDispatcher),
             )
         }
     }

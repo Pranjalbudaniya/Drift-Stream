@@ -14,6 +14,8 @@ import com.drift.stream.data.local.prefs.APP_STATE_FILE_NAME
 import com.drift.stream.data.local.prefs.AppStateRepositoryImpl
 import com.drift.stream.data.local.prefs.CONTENT_PREFS_FILE_NAME
 import com.drift.stream.data.local.prefs.ContentPrefsRepositoryImpl
+import com.drift.stream.data.local.prefs.PLAYER_PREFS_FILE_NAME
+import com.drift.stream.data.local.prefs.PlayerPrefsRepositoryImpl
 import com.drift.stream.data.profile.ActiveProfileHolder
 import com.drift.stream.data.profile.ProfileRepositoryImpl
 import com.drift.stream.data.repository.AddonQueryDelegate
@@ -23,10 +25,14 @@ import com.drift.stream.data.repository.LibraryRepositoryImpl
 import com.drift.stream.data.repository.MetaCacheRepositoryImpl
 import com.drift.stream.data.repository.MetaRepositoryImpl
 import com.drift.stream.data.repository.ProgressRepositoryImpl
+import com.drift.stream.data.repository.SOURCE_MEMORY_FILE_NAME
 import com.drift.stream.data.repository.SearchHistoryRepositoryImpl
+import com.drift.stream.data.repository.SourceMemoryRepositoryImpl
+import com.drift.stream.data.repository.StreamRepositoryImpl
 import com.drift.stream.data.repository.WatchlistRepositoryImpl
 import com.drift.stream.data.settings.SETTINGS_SUBDIR
 import com.drift.stream.data.settings.createAppSettingsDataStore
+import com.drift.stream.domain.model.PlaybackCapabilities
 import com.drift.stream.domain.repository.ActiveProfileProvider
 import com.drift.stream.domain.repository.AddonRepository
 import com.drift.stream.domain.repository.AppStateRepository
@@ -36,13 +42,17 @@ import com.drift.stream.domain.repository.HistoryRepository
 import com.drift.stream.domain.repository.LibraryRepository
 import com.drift.stream.domain.repository.MetaCacheRepository
 import com.drift.stream.domain.repository.MetaRepository
+import com.drift.stream.domain.repository.PlayerPrefsRepository
 import com.drift.stream.domain.repository.ProfileRepository
 import com.drift.stream.domain.repository.ProgressRepository
 import com.drift.stream.domain.repository.SearchHistoryRepository
+import com.drift.stream.domain.repository.SourceMemoryRepository
+import com.drift.stream.domain.repository.StreamRepository
 import com.drift.stream.domain.repository.WatchlistRepository
 import com.drift.stream.domain.usecase.BuildHomeRows
 import com.drift.stream.domain.usecase.EnsureDefaultAddons
 import com.drift.stream.domain.usecase.RefreshAllAddons
+import com.drift.stream.domain.usecase.SameSourceFinder
 import com.drift.stream.platform.ensureDataDir
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -57,6 +67,10 @@ private val AppStateScope = named("appStateScope")
 private val AppStateDataStore = named("appStateDataStore")
 private val ContentPrefsScope = named("contentPrefsScope")
 private val ContentPrefsDataStore = named("contentPrefsDataStore")
+private val SourceMemoryScope = named("sourceMemoryScope")
+private val SourceMemoryDataStore = named("sourceMemoryDataStore")
+private val PlayerPrefsScope = named("playerPrefsScope")
+private val PlayerPrefsDataStore = named("playerPrefsDataStore")
 
 val dataModule =
     module {
@@ -176,6 +190,51 @@ val dataModule =
             )
         }
         single<ContentPrefsRepository> { ContentPrefsRepositoryImpl(get(ContentPrefsDataStore)) }
+        single<StreamRepository> {
+            StreamRepositoryImpl(
+                addonRepository = get(),
+                remoteDataSource = get(),
+                contentPrefsRepository = get(),
+                ioDispatcher = get<CoroutineDispatcher>(IoDispatcher),
+                defaultDispatcher = get<CoroutineDispatcher>(DefaultDispatcher),
+            )
+        }
+        single<CoroutineScope>(SourceMemoryScope) {
+            CoroutineScope(SupervisorJob() + get<CoroutineDispatcher>(IoDispatcher))
+        } onClose { scope ->
+            scope?.cancel()
+        }
+        single<DataStore<Preferences>>(SourceMemoryDataStore) {
+            val sourceMemoryFile =
+                ensureDataDir()
+                    .resolve(SETTINGS_SUBDIR)
+                    .resolve(SOURCE_MEMORY_FILE_NAME)
+                    .toFile()
+            createAppSettingsDataStore(
+                file = sourceMemoryFile,
+                scope = get(SourceMemoryScope),
+            )
+        }
+        single<SourceMemoryRepository> { SourceMemoryRepositoryImpl(get(SourceMemoryDataStore)) }
+        single<CoroutineScope>(PlayerPrefsScope) {
+            CoroutineScope(SupervisorJob() + get<CoroutineDispatcher>(IoDispatcher))
+        } onClose { scope ->
+            scope?.cancel()
+        }
+        single<DataStore<Preferences>>(PlayerPrefsDataStore) {
+            val playerPrefsFile =
+                ensureDataDir()
+                    .resolve(SETTINGS_SUBDIR)
+                    .resolve(PLAYER_PREFS_FILE_NAME)
+                    .toFile()
+            createAppSettingsDataStore(
+                file = playerPrefsFile,
+                scope = get(PlayerPrefsScope),
+            )
+        }
+        single<PlayerPrefsRepository> { PlayerPrefsRepositoryImpl(get(PlayerPrefsDataStore)) }
+        single { SameSourceFinder(get(), get()) }
+        single { PlaybackCapabilities(supportsTorrent = true) }
         single { EnsureDefaultAddons(get(), get(), get()) }
         single { RefreshAllAddons(get()) }
         single { BuildHomeRows() }
